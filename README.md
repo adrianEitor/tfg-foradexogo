@@ -1,4 +1,4 @@
-# CortaXogo
+# ForaDeXogo
 
 Browser extension (Manifest V3) to detect and block online gambling websites through domain filtering and local content analysis.
 
