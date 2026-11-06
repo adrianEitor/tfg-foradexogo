@@ -1,0 +1,27 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+
+    "action":
+    {
+      "type": "block"
+    },
+
+    "condition":
+    {
+      "requestDomains":
+      [
+        "888casino.es",
+        "888poker.es",
+        "888.es",
+        "888sport.es"
+      ],
+
+      "resourceTypes":
+      [
+        "main_frame"
+      ]
+    }
+  }
+]
