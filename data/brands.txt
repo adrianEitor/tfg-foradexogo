@@ -1,0 +1,126 @@
+# MARCAS DE OPERADORES DE XOGO
+#
+# Extraídas dos dominios de data/sources/dgoj.txt (betfair.es → betfair)
+# e filtradas a man o luns 9 de novembro de 2026.
+#
+# Cada marca xera unha regra regex en build_rules.py para bloquear dominios
+# clónicos que engaden números, guións ou cambian o TLD (betfair1.es,
+# d1.betfair100.com, 1xbet-55.com) sen bloquear palabras que empecen igual
+# (betfairytale.com).
+#
+# Criterio de selección:
+# - Inclúense marcas únicas do sector ou que xa conteñen termos de xogo
+#   (casino, bet, poker, slots, apuestas, bingo...).
+# - Exclúense nomes con risco de falso positivo en webs alleas ao xogo:
+#     só números:       777, 888 (888casino, 888poker e 888sport si entran)
+#     palabras comúns:  marca, versus, emotiva, tombola, enracha, paston,
+#                       granmadrid, euroconcursos, eurojuego
+#     demasiado curtas: paf, mbet
+#     outros negocios:  goldenpark, goldenbull, yosports, mrgreen, bluesblock
+#
+# Formato: unha marca por liña, en minúsculas.
+
+1xbet
+44-aces
+888casino
+888poker
+888sport
+aconcaguapoker
+admiralbet
+ahtigames
+aupabet
+bacanaplay
+bet365
+bet777
+betfair
+betfred
+betinia
+betsson
+betway
+botemania
+bwin
+casino777
+casinobarcelona
+casinogmonline
+casinogranmadridonline
+casinogranmadridtv
+casinogranvia
+casinomarbella
+casinomarca
+casinopauseandplay
+casumo
+codere
+codereapuestas
+dafabet
+daznbet
+ebingo
+efbet
+eldoradocasino
+emotivacasino
+eucasino
+eurojuegostar
+fortunix
+fuegocasino
+geckoplay
+gentingcasino
+gratogana
+ice36
+interwetten
+jokerbet
+juegging
+kirolbet
+leovegas
+lordping
+lowen-play
+luckia
+luckycasino
+luckyvegas
+lunacasino
+marathonbet
+maratonbet
+marcaapuestas
+marcacasino
+megacasinos
+metalcasino
+mondobets
+monopolycasino
+olybet
+onecasino
+oneplaycasino
+partycasino
+partypoker
+pauseandplaybet
+pinatacasino
+platincasino
+playjango
+playkasino
+playtoro
+playuzu
+pokerstars
+pokerstarscasino
+pokerstarsmobile
+pokerstarssports
+primecasino
+regencycasino
+retabet
+royale500
+slingocasino
+slotsmagic
+slotstars
+solcasino
+speedybet
+spingenie
+sportium
+swiftcasino
+tikitakaplay
+todoslots
+tonybet
+tuzoca
+videoslots
+williamhill
+winamax
+yaasscasino
+yobingo
+yocasino
+zebet
+zeturf
