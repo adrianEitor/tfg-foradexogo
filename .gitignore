@@ -24,3 +24,7 @@ web-ext.config.ts
 *.njsproj
 *.sln
 *.sw?
+
+# Contorno virtual de Python dos scripts
+.venv
+__pycache__
