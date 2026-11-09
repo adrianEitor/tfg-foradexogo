@@ -10,7 +10,7 @@ Uso: python scripts/fetch_hagezi.py
 FORMATO DA LISTA DE HAGEZI
 ==========================
 
-Formato comprobado o 2026-11-09.
+Formato comprobado o luns 9 de novembro de 2026.
 
 É un ficheiro de texto plano. Comeza cunha cabeceira de comentarios (#)
 con información sobre a lista, e despois un dominio por liña:
@@ -28,8 +28,8 @@ con información sobre a lista, e despois un dominio por liña:
 subdominios, igual que fai "requestDomains" na extensión.
 
 A propia cabeceira indica "# Syntax: Domains (without subdomains)": non
-hai subdominios redundantes nin www. (comprobado o 2026-11-09). Por iso
-a lista úsase tal cal, sen limpar nada.
+hai subdominios redundantes nin www. (comprobado o luns 9 de novembro
+de 2026). Por iso a lista úsase tal cal, sen limpar nada.
 """
 
 from datetime import date

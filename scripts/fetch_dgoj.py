@@ -12,7 +12,7 @@ Uso: python scripts/fetch_dgoj.py
 ESTRUTURA DA WEB DA DGOJ
 ========================
 
-Estrutura comprobada o 2026-11-09.
+Estrutura comprobada o luns 9 de novembro de 2026.
 
 A información está repartida en dous niveis de páxinas:
 
