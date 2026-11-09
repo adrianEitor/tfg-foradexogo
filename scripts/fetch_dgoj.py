@@ -69,12 +69,12 @@ URL_LISTAXE = "https://www.ordenacionjuego.es/operadores-juego/operadores-licenc
 # así que .parent.parent é a raíz do repositorio.
 FICHEIRO_SAIDA = Path(__file__).parent.parent / "data" / "sources" / "dgoj.txt"
 
-# Identificación honesta do script ante o servidor.
-# Sen tiles: as cabeceiras HTTP non admiten ben caracteres especiais.
+# Identificación do script ante o servidor.
+# Sen tildes: as cabeceiras HTTP non admiten ben caracteres especiais.
 CABECEIRAS = {"User-Agent": "Scraping para un Trabajo de Fin de Grado en Ingenieria Informatica"}
 
 # Pausa entre peticións, en segundos. É unha cortesía co servidor público
-# da DGOJ: evita encadear peticións sen respiro e reduce o risco de bloqueo.
+# da DGOJ: evita encadear peticións para reducir o risco de bloqueo.
 PAUSA = 0.5
 
 
@@ -164,9 +164,9 @@ def normalizar(url):
     # www.betfair.es, apuestas.betfair.es ou calquera subdominio futuro.
     #
     # Só se quita o "www."; o resto de subdominios consérvanse tal cal
-    # para que dgoj.txt sexa unha copia fiel da fonte. Por exemplo,
+    # para que dgoj.txt sexa fiel á fonte. Por exemplo,
     # apuestas.marca.es queda así: subir a marca.es bloquearía tamén
-    # www.marca.es, que redirixe ao xornal Marca.
+    # www.marca.es, que redirixe ao xornal.
     #
     # Os subdominios redundantes (apuestas.betfair.es, xa cuberto por
     # betfair.es) elimínanse despois, na poda de build_rules.py.

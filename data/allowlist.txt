@@ -4,9 +4,9 @@
 # para corrixir falsos positivos das fontes (DGOJ ou Hagezi).
 #
 # Criterio antes de engadir un dominio: comprobar que a web segue activa
-# e é lexítima hoxe en día. Moitos dominios antigos de empresas reais
-# (ex: sedacollege.es, better-homes.es) foron comprados ao caducar para
-# montar webs de tragaperras, polo que NON son falsos positivos.
+# e é lexítima hoxe en día. Algúns dominios que foron de empresas reais
+# (ex: sedacollege.es, better-homes.es) caducaron e agora son usados por webs
+# de xogo, polo que NON son falsos positivos.
 #
 # Formato: <dominio> # <motivo e data de comprobación>
 

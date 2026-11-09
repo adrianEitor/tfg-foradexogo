@@ -38,8 +38,8 @@ from pathlib import Path
 import requests
 
 
-# Variante da lista: "mini", "medium" ou "completa". Na fase 1 úsase
-# medium; comparar as tres queda para a avaliación.
+# Variante da lista: "mini", "medium" ou "completa".
+# Usamos a medium; poderíase posteriormente facer unha comparativa entre elas.
 VARIANTE = "medium"
 
 # Nome do ficheiro en Hagezi. A lista completa non leva a variante
@@ -55,7 +55,7 @@ URL_LISTA = (
 # Ficheiro de saída, relativo á raíz do repositorio
 FICHEIRO_SAIDA = Path(__file__).parent.parent / "data" / "sources" / f"hagezi_{VARIANTE}.txt"
 
-# Identificación honesta do script ante o servidor
+# Identificación do script ante o servidor
 CABECEIRAS = {"User-Agent": "Scraping para un Trabajo de Fin de Grado en Ingenieria Informatica"}
 
 

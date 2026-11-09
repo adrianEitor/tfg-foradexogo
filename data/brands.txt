@@ -1,12 +1,14 @@
 # MARCAS DE OPERADORES DE XOGO
 #
 # Extraídas dos dominios de data/sources/dgoj.txt (betfair.es → betfair)
-# e filtradas a man o luns 9 de novembro de 2026.
+# e filtradas manualmente o luns 9 de novembro de 2026.
 #
-# Cada marca xera unha regra regex en build_rules.py para bloquear dominios
-# clónicos que engaden números, guións ou cambian o TLD (betfair1.es,
-# d1.betfair100.com, 1xbet-55.com) sen bloquear palabras que empecen igual
-# (betfairytale.com).
+# Cada marca xera unha regra regex en build_rules.py para detectar e
+# bloquear dominios que imitan o seu nome engadindo números, guións,
+# subdominios ou cambiando a extensión final (.com, .es, etc.).
+# A regra debe detectar casos como betfair1.es, d1.betfair100.com
+# ou 1xbet-55.com, pero non bloquear dominios como betfairytale.com,
+# que simplemente comezan co mesmo texto.
 #
 # Criterio de selección:
 # - Inclúense marcas únicas do sector ou que xa conteñen termos de xogo
