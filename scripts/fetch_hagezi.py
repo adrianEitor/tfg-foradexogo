@@ -32,10 +32,12 @@ hai subdominios redundantes nin www. (comprobado o luns 9 de novembro
 de 2026). Por iso a lista úsase tal cal, sen limpar nada.
 """
 
-from datetime import date
-from pathlib import Path
+# Módulos da biblioteca estándar: veñen incluídos con Python
+from datetime import date                    # data de descarga, para a cabeceira
+from pathlib import Path                     # rutas de ficheiros
 
-import requests
+# Librarías externas: instálanse con scripts/requirements.txt
+import requests                              # descargar a lista
 
 
 # Variante da lista: "mini", "medium" ou "completa".
@@ -44,7 +46,10 @@ VARIANTE = "medium"
 
 # Nome do ficheiro en Hagezi. A lista completa non leva a variante
 # no nome: gambling-onlydomains.txt fronte a gambling.medium-onlydomains.txt
-NOME_HAGEZI = "gambling" if VARIANTE == "completa" else f"gambling.{VARIANTE}"
+if VARIANTE == "completa":
+    NOME_HAGEZI = "gambling"
+else:
+    NOME_HAGEZI = f"gambling.{VARIANTE}"
 
 # URL do ficheiro en bruto (raw) no repositorio de Hagezi
 URL_LISTA = (
@@ -62,20 +67,27 @@ CABECEIRAS = {"User-Agent": "Scraping para un Trabajo de Fin de Grado en Ingenie
 def descargar_lista():
     """Descarga a lista e sepáraa en cabeceira (comentarios) e dominios."""
 
+    # Petición HTTP. A lista ocupa uns megas, así que se espera
+    # ata 60 segundos antes de dar o servidor por caído.
     resposta = requests.get(URL_LISTA, headers=CABECEIRAS, timeout=60)
+
+    # Se o servidor devolve un erro (404, 500...), parar en vez de seguir
+    # con datos incorrectos
     resposta.raise_for_status()
 
+    # Liñas de comentario da cabeceira e dominios, por separado
     cabeceira = []
     dominios = []
 
-    # As liñas que comezan por # son a cabeceira; o resto, dominios.
+    # Percorrer o texto liña a liña, quitando os espazos dos extremos.
+    # As que comezan por # son a cabeceira; o resto, dominios.
     # As liñas baleiras ignóranse.
     for linea in resposta.text.splitlines():
         linea = linea.strip()
 
         if linea.startswith("#"):
             cabeceira.append(linea)
-        elif linea:
+        elif linea != "":
             dominios.append(linea)
 
     return cabeceira, dominios
@@ -84,11 +96,14 @@ def descargar_lista():
 def entradas_declaradas(cabeceira):
     """Le o número de dominios que Hagezi indica na súa cabeceira."""
 
-    # Busca a liña "# Number of entries: 144544" e devolve o número
+    # Buscar a liña "# Number of entries: 144544". split(":") pártea en
+    # dúas polos dous puntos, [1] colle a segunda parte (" 144544")
+    # e int() convértea en número.
     for linea in cabeceira:
         if linea.startswith("# Number of entries:"):
             return int(linea.split(":")[1])
 
+    # Se a cabeceira non trae esa liña, non hai número co que comparar
     return None
 
 

@@ -53,13 +53,15 @@ Se a DGOJ cambia o deseño da web, hai que revisar os selectores CSS das
 funcións obter_fichas_operadores() e obter_dominios().
 """
 
-import time
-from datetime import date
-from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+# Módulos da biblioteca estándar: veñen incluídos con Python
+import time                                  # pausas entre peticións
+from datetime import date                    # data de execución, para a cabeceira
+from pathlib import Path                     # rutas de ficheiros
+from urllib.parse import urljoin, urlsplit   # completar URL relativas e extraer o dominio
 
-import requests
-from bs4 import BeautifulSoup
+# Librarías externas: instálanse con scripts/requirements.txt
+import requests                              # descargar as páxinas web
+from bs4 import BeautifulSoup                # analizar o HTML e buscar elementos nel
 
 
 # Primeira páxina da listaxe de operadores con licencia
@@ -90,14 +92,19 @@ def descargar_html(url):
     # Pausa de cortesía antes da seguinte petición
     time.sleep(PAUSA)
 
-    # Analizar o HTML para buscar elementos con selectores CSS
+    # Converter o texto HTML nunha estrutura na que se poden buscar
+    # elementos con selectores CSS. "html.parser" é o analizador que
+    # inclúe Python, así que non hai que instalar outro.
     return BeautifulSoup(resposta.text, "html.parser")
 
 
 def obter_fichas_operadores():
     """Percorre todas as páxinas da listaxe e devolve as URL das fichas."""
 
+    # URL das fichas dos operadores
     fichas = []
+
+    # Empezar pola primeira páxina da listaxe
     url = URL_LISTAXE
 
     # Non sabemos de antemán cantas páxinas hai: lense mentres exista
@@ -105,16 +112,20 @@ def obter_fichas_operadores():
     while url:
         html = descargar_html(url)
 
-        # Ligazóns <a> dentro das celas <td class="views-field-title">.
+        # Ligazóns <a> dentro das celdas <td class="views-field-title">.
         # O href é relativo ("/operadores-juego/..."), polo que urljoin
         # complétao co dominio da DGOJ.
         for ligazon in html.select("td.views-field-title a"):
             fichas.append(urljoin(URL_LISTAXE, ligazon["href"]))
 
-        # Ligazón <a rel="next"> do paxinador. Na última páxina non
-        # existe, select_one devolve None e o bucle remata.
+        # Ligazón <a rel="next"> do paxinador. Na última páxina non existe:
+        # select_one devolve None, url queda baleira e o bucle remata.
         seguinte = html.select_one('a[rel="next"]')
-        url = urljoin(URL_LISTAXE, seguinte["href"]) if seguinte else None
+
+        if seguinte:
+            url = urljoin(URL_LISTAXE, seguinte["href"])
+        else:
+            url = None
 
     return fichas
 
@@ -129,7 +140,12 @@ def obter_dominios(url_ficha):
     ligazons = html.select("div.field--name-field-links a")
 
     # O dominio sae do atributo href de cada ligazón
-    return [normalizar(ligazon["href"]) for ligazon in ligazons]
+    dominios = []
+
+    for ligazon in ligazons:
+        dominios.append(normalizar(ligazon["href"]))
+
+    return dominios
 
 
 def normalizar(url):
@@ -153,18 +169,12 @@ def normalizar(url):
     if not dominio:
         raise SystemExit(f"ERRO: ligazón da DGOJ non válida: {url!r}")
 
-    # Quitar o "www." inicial: www.X é a web principal de X, polo que o
-    # dono de www.X é tamén o dono de X.
+    # Quitar o "www." inicial para quedar co dominio principal (betfair.es).
+    # requestDomains bloquea ese dominio e todos os seus subdominios
+    # (www.betfair.es, apuestas.betfair.es...).
     #
-    # Isto é importante porque a extensión bloquea con "requestDomains"
-    # (declarativeNetRequest), que actúa sobre o dominio indicado e sobre
-    # TODOS os seus subdominios. Bloquear betfair.es bloquea tamén
-    # www.betfair.es, apuestas.betfair.es ou calquera subdominio futuro.
-    #
-    # Só se quita o "www."; o resto de subdominios consérvanse tal cal
-    # para que dgoj.txt sexa fiel á fonte. Por exemplo,
-    # apuestas.marca.es queda así: subir a marca.es bloquearía tamén
-    # www.marca.es, que redirixe ao xornal.
+    # Os demais subdominios consérvanse: quitar tamén "apuestas." de
+    # apuestas.marca.es bloquearía www.marca.es, que leva ao xornal Marca.
     return dominio.removeprefix("www.")
 
 
@@ -207,7 +217,13 @@ def main():
         # Mostrar por pantalla que dominios ten cada operador, para poder
         # revisalo. O nome sae do final da URL da ficha.
         nome = ficha.rsplit("/", 1)[-1]
-        print(f"  {nome}: {', '.join(dominios_operador) or 'SEN DOMINIOS'}")
+
+        if dominios_operador:
+            texto = ", ".join(dominios_operador)
+        else:
+            texto = "SEN DOMINIOS"
+
+        print(f"  {nome}: {texto}")
 
     # 3. Comprobación de seguridade: se a web cambiou e non se atopa nada,
     #    parar con erro. Gardar unha lista baleira desbloquearía a todos

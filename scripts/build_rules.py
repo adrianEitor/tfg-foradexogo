@@ -28,9 +28,10 @@ Bloquéanse dous tipos de peticións:
                 mostrar dentro doutra web que non estea nas listas
 """
 
-import json
-import re
-from pathlib import Path
+# Módulos da biblioteca estándar: veñen incluídos con Python
+import json                                  # escribir as regras en formato JSON
+import re                                    # expresións regulares
+from pathlib import Path                     # rutas de ficheiros
 
 
 # Raíz do repositorio (este script está en scripts/)
@@ -42,6 +43,7 @@ FONTES = {
     "hagezi": RAIZ / "data" / "sources" / "hagezi_medium.txt",
 }
 
+# Marcas para as expresións regulares e dominios que nunca se bloquean
 FICHEIRO_MARCAS = RAIZ / "data" / "brands.txt"
 FICHEIRO_ALLOWLIST = RAIZ / "data" / "allowlist.txt"
 
@@ -63,14 +65,17 @@ MARCA_VALIDA = re.compile(r"^[a-z0-9-]+$")
 def ler_lista(ficheiro):
     """Le un ficheiro de texto e devolve as súas entradas, sen comentarios."""
 
+    # Entradas útiles do ficheiro
     entradas = []
 
     for linea in ficheiro.read_text(encoding="utf-8").splitlines():
 
-        # Todo o que vai despois de # é un comentario
+        # Todo o que vai despois de # é un comentario. split("#") parte a
+        # liña polo #, [0] colle o anterior e strip() quita os espazos.
         entrada = linea.split("#")[0].strip()
 
-        if entrada:
+        # Gardar só as liñas que non quedaron baleiras
+        if entrada != "":
             entradas.append(entrada)
 
     return entradas
@@ -79,16 +84,19 @@ def ler_lista(ficheiro):
 def normalizar(dominio):
     """Devolve o dominio en minúsculas e en ASCII, ou None se non é válido."""
 
+    # Os dominios non distinguen maiúsculas: Betfair.es é betfair.es
     dominio = dominio.lower()
 
     # Os dominios con tiles ou ñ escríbense en punycode, que é como os
     # entende Chrome: españa.es → xn--espaa-rta.es
+    # Se a conversión falla (caracteres non permitidos), o dominio non é válido.
     if not dominio.isascii():
         try:
             dominio = dominio.encode("idna").decode("ascii")
         except UnicodeError:
             return None
 
+    # Comprobar que ten a forma dun dominio (DOMINIO_VALIDO)
     if not DOMINIO_VALIDO.match(dominio):
         return None
 
@@ -104,7 +112,9 @@ def preparar_dominios(entradas, nome_fonte):
     for entrada in entradas:
         dominio = normalizar(entrada)
 
-        if dominio:
+        # normalizar() devolve None se a entrada non é válida.
+        # !r mostra a entrada entre comiñas, para que se vexan os espazos.
+        if dominio is not None:
             dominios.add(dominio)
         else:
             print(f"  AVISO ({nome_fonte}): descartada a entrada non válida {entrada!r}")
@@ -115,6 +125,9 @@ def preparar_dominios(entradas, nome_fonte):
 def regra_dominios(dominios):
     """Crea unha regra que bloquea todos os dominios dunha lista."""
 
+    # Unha soa regra con todos os dominios: Chrome conta regras, non
+    # dominios, así que a lista de Hagezi enteira ocupa unha regra.
+    # O id só ten que ser único dentro de cada ficheiro de regras.
     return {
         "id": 1,
         "priority": 1,
@@ -140,6 +153,9 @@ def regex_marca(marca):
     # Bloquea betfair1.es, d1.betfair100.com ou betfair-de.com, pero non
     # betfairytale.com (letras pegadas á marca) nin mybetfair.com (a marca
     # non está ao comezo). Tampouco mira a ruta nin a busca da URL.
+    #
+    # rf"...": a r fai que as barras \ se escriban tal cal, e a f
+    # substitúe {marca} polo nome da marca.
     return rf"^https?://([a-z0-9-]+\.)*{marca}[0-9]*(-[a-z0-9-]*)?\."
 
 
@@ -148,6 +164,7 @@ def regras_marcas(marcas):
 
     regras = []
 
+    # enumerate numera as marcas desde 1: cada regra precisa un id distinto
     for numero, marca in enumerate(marcas, start=1):
         regras.append({
             "id": numero,
@@ -165,11 +182,13 @@ def regras_marcas(marcas):
 def gardar(nome, regras):
     """Garda unha lista de regras en public/rules/<nome>.json."""
 
+    # Crear a carpeta public/rules/ se aínda non existe
     CARPETA_SAIDA.mkdir(parents=True, exist_ok=True)
     ficheiro = CARPETA_SAIDA / f"{nome}.json"
 
-    # indent=2 pon un dominio por liña: ao actualizar as listas,
-    # git diff mostra só os dominios que entraron ou saíron
+    # Converter as regras a texto JSON. indent=2 pon un dominio por liña:
+    # ao actualizar as listas, git diff mostra só os dominios que entraron
+    # ou saíron. ensure_ascii=False deixa tiles e ñ tal cal.
     texto = json.dumps(regras, indent=2, ensure_ascii=False)
     ficheiro.write_text(texto + "\n", encoding="utf-8")
 
@@ -194,10 +213,14 @@ def comprobar_allowlist(allowlist, listas, marcas):
 
     for dominio in sorted(allowlist):
 
-        # Caso 1: algún dominio "pai" (ejemplo.com para blog.ejemplo.com)
-        # segue nunha lista
+        # Caso 1: algún dominio "pai" segue nunha lista.
+        # Os pais saen de ir quitando partes pola esquerda:
+        # blog.ejemplo.com → ejemplo.com → com
         partes = dominio.split(".")
-        pais = [".".join(partes[i:]) for i in range(1, len(partes))]
+        pais = []
+
+        for i in range(1, len(partes)):
+            pais.append(".".join(partes[i:]))
 
         for nome, dominios in listas.items():
             for pai in pais:
@@ -221,7 +244,8 @@ def main():
     for nome, ficheiro in FONTES.items():
         dominios = preparar_dominios(ler_lista(ficheiro), nome)
 
-        # Quitar os dominios da allowlist
+        # Quitar os dominios da allowlist. Con conxuntos, & dá os que están
+        # nos dous (os que se van quitar) e - dá a lista sen eles.
         permitidos = dominios & allowlist
         dominios = dominios - allowlist
 
@@ -233,9 +257,11 @@ def main():
         listas[nome] = dominios
         print(f"{nome}: {len(dominios)} dominios ({len(permitidos)} quitados pola allowlist)")
 
-    # 3. Xerar unha regra por cada marca (ordenadas e sen duplicados)
+    # 3. Xerar unha regra por cada marca. set() quita as repetidas
+    #    e sorted() ordénaas alfabeticamente.
     marcas = sorted(set(ler_lista(FICHEIRO_MARCAS)))
 
+    # Parar se algunha marca ten caracteres que romperían a expresión regular
     for marca in marcas:
         if not MARCA_VALIDA.match(marca):
             raise SystemExit(f"ERRO: marca non válida en brands.txt: {marca!r}")
