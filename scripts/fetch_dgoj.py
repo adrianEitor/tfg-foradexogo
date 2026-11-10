@@ -167,9 +167,6 @@ def normalizar(url):
     # para que dgoj.txt sexa fiel á fonte. Por exemplo,
     # apuestas.marca.es queda así: subir a marca.es bloquearía tamén
     # www.marca.es, que redirixe ao xornal.
-    #
-    # Os subdominios redundantes (apuestas.betfair.es, xa cuberto por
-    # betfair.es) elimínanse despois, na poda de build_rules.py.
     return dominio.removeprefix("www.")
 
 
