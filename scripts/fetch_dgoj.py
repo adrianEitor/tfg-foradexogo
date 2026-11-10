@@ -65,8 +65,7 @@ from bs4 import BeautifulSoup
 # Primeira páxina da listaxe de operadores con licencia
 URL_LISTAXE = "https://www.ordenacionjuego.es/operadores-juego/operadores-licencia/operadores"
 
-# Ficheiro de saída. Path(__file__) é este script (scripts/fetch_dgoj.py),
-# así que .parent.parent é a raíz do repositorio.
+# Ficheiro de saída, relativo á raíz do repositorio
 FICHEIRO_SAIDA = Path(__file__).parent.parent / "data" / "sources" / "dgoj.txt"
 
 # Identificación do script ante o servidor.
@@ -91,8 +90,7 @@ def descargar_html(url):
     # Pausa de cortesía antes da seguinte petición
     time.sleep(PAUSA)
 
-    # BeautifulSoup converte o texto HTML nunha árbore na que se pode
-    # buscar con selectores CSS (os mesmos que se usan nas follas de estilo)
+    # Analizar o HTML para buscar elementos con selectores CSS
     return BeautifulSoup(resposta.text, "html.parser")
 
 
@@ -198,9 +196,8 @@ def main():
     fichas = obter_fichas_operadores()
     print(f"Operadores atopados: {len(fichas)}")
 
-    # 2. Ler os dominios de cada ficha.
-    #    Úsase un set (conxunto) porque elimina os duplicados por si só:
-    #    bet365.es aparece en dúas fichas distintas.
+    # 2. Ler os dominios de cada ficha (sen duplicados: bet365.es aparece
+    #    en dúas fichas distintas)
     dominios = set()
 
     for ficha in fichas:
@@ -223,7 +220,6 @@ def main():
     print(f"Gardados {len(dominios)} dominios en {FICHEIRO_SAIDA}")
 
 
-# Executar main() só cando se lanza o script directamente
-# (non cando outro script o importa)
+# Punto de entrada cando se executa o script directamente
 if __name__ == "__main__":
     main()

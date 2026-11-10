@@ -98,7 +98,7 @@ def normalizar(dominio):
 def preparar_dominios(entradas, nome_fonte):
     """Normaliza os dominios dunha fonte e descarta, avisando, os non válidos."""
 
-    # Un set (conxunto) elimina os duplicados por si só
+    # Conxunto de dominios únicos
     dominios = set()
 
     for entrada in entradas:
@@ -233,9 +233,7 @@ def main():
         listas[nome] = dominios
         print(f"{nome}: {len(dominios)} dominios ({len(permitidos)} quitados pola allowlist)")
 
-    # 3. Xerar unha regra por cada marca.
-    #    set() elimina as marcas repetidas por erro en brands.txt
-    #    e sorted() ordénaas, para non crear dúas regras iguais
+    # 3. Xerar unha regra por cada marca (ordenadas e sen duplicados)
     marcas = sorted(set(ler_lista(FICHEIRO_MARCAS)))
 
     for marca in marcas:
@@ -253,7 +251,6 @@ def main():
     comprobar_allowlist(allowlist, listas, marcas)
 
 
-# Executar main() só cando se lanza o script directamente
-# (non cando outro script o importa)
+# Punto de entrada cando se executa o script directamente
 if __name__ == "__main__":
     main()

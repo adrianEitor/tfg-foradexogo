@@ -136,7 +136,6 @@ def main():
     print(f"Gardados {len(dominios)} dominios en {FICHEIRO_SAIDA}")
 
 
-# Executar main() só cando se lanza o script directamente
-# (non cando outro script o importa)
+# Punto de entrada cando se executa o script directamente
 if __name__ == "__main__":
     main()
