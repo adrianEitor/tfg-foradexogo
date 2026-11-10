@@ -11,7 +11,7 @@ The extension blocks gambling websites with static rules of Chrome's `declarativ
 | Ruleset  | Source | Content |
 |----------|--------|---------|
 | `dgoj`   | Official list of licensed gambling operators in Spain ([DGOJ](https://www.ordenacionjuego.es/operadores-juego/operadores-licencia/operadores)) | 131 domains |
-| `hagezi` | [HaGeZi](https://github.com/hagezi/dns-blocklists) gambling list, *medium* variant | ~144,500 domains |
+| `hagezi` | [HaGeZi](https://github.com/hagezi/dns-blocklists#gambling) gambling list, *medium* variant | ~144,500 domains |
 | `marcas` | Brands of the DGOJ operators | 104 regular expressions, one per brand |
 
 - Domain rules also block all subdomains; brand rules catch clones such as `betfair1.es` or `betfair-de.com`.
@@ -30,8 +30,8 @@ Tested with:
 ## Build and install
 
 ```bash
-npm install
-npm run build
+npm install      # download the tools the project needs (WXT, TypeScript...)
+npm run build    # build the extension into the .output/chrome-mv3 folder
 ```
 
 Then, in Chrome: open `chrome://extensions`, enable **Developer mode**, click **Load unpacked** and select the `.output/chrome-mv3` folder.
@@ -43,8 +43,8 @@ For development, `npm run dev` opens a temporary Chrome profile with the extensi
 The generated rules are already included in the repository, so this is only needed to refresh them:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r scripts/requirements.txt
+python3 -m venv .venv                               # create an isolated Python environment (once)
+.venv/bin/pip install -r scripts/requirements.txt   # install the libraries the scripts need (once)
 
 .venv/bin/python scripts/fetch_dgoj.py     # DGOJ list (takes a few minutes)
 .venv/bin/python scripts/fetch_hagezi.py   # HaGeZi list
