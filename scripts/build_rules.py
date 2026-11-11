@@ -54,7 +54,15 @@ CARPETA_SAIDA = RAIZ / "public" / "rules"
 TIPOS = ["main_frame", "sub_frame"]
 
 # Forma dun dominio válido: partes de letras, números e guións
-# separadas por puntos (betfair.es, apuestas.marca.es)
+# separadas por puntos (betfair.es, apuestas.marca.es). Por partes:
+#   ^                 o texto empeza aquí
+#   [a-z0-9-]+        unha parte: letras, números ou guións (apuestas)
+#   (\.[a-z0-9-]+)+   un punto e outra parte, unha ou máis veces (.marca, .es)
+#   $                 o texto remata aquí: non pode sobrar nada
+#
+# Comprobación de seguridade: unha soa entrada mal escrita faría que
+# Chrome rexeitase a regra enteira, con toda a lista dentro.
+# A r de r"..." deixa as barras \ tal cal para a expresión regular.
 DOMINIO_VALIDO = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)+$")
 
 # Forma dunha marca válida: só letras, números e guións (1xbet, 44-aces).
@@ -84,6 +92,9 @@ def ler_lista(ficheiro):
 def normalizar(dominio):
     """Devolve o dominio en minúsculas e en ASCII, ou None se non é válido."""
 
+    # Prevención: as fontes xa veñen limpas, pero así todo queda
+    # na mesma forma (minúsculas e punycode) antes de comparar.
+    #
     # Os dominios non distinguen maiúsculas: Betfair.es é betfair.es
     dominio = dominio.lower()
 
@@ -151,7 +162,7 @@ def regex_marca(marca):
     #   \.                 un punto: aí remata esa parte do dominio
     #
     # Bloquea betfair1.es, d1.betfair100.com ou betfair-de.com, pero non
-    # betfairytale.com (letras pegadas á marca) nin mybetfair.com (a marca
+    # bwinf.de (letras pegadas á marca bwin) nin mybetfair.com (a marca
     # non está ao comezo). Tampouco mira a ruta nin a busca da URL.
     #
     # rf"...": a r fai que as barras \ se escriban tal cal, e a f
@@ -188,27 +199,25 @@ def gardar(nome, regras):
 
     # Converter as regras a texto JSON. indent=2 pon un dominio por liña:
     # ao actualizar as listas, git diff mostra só os dominios que entraron
-    # ou saíron. ensure_ascii=False deixa tiles e ñ tal cal.
-    texto = json.dumps(regras, indent=2, ensure_ascii=False)
+    # ou saíron.
+    texto = json.dumps(regras, indent=2)
     ficheiro.write_text(texto + "\n", encoding="utf-8")
 
 
 def comprobar_allowlist(allowlist, listas, marcas):
     """
-    Avisa se un dominio da allowlist vai seguir bloqueado.
+    Comproba que cada dominio da allowlist queda realmente desbloqueado.
 
-    Quitar un dominio das listas non abonda en dous casos:
+    Quitalo das listas non abonda en dous casos:
 
-    1. Se colga dun dominio bloqueado. Se ejemplo.com está nunha lista,
-       blog.ejemplo.com tamén queda bloqueado, porque requestDomains
-       bloquea os subdominios.
+    1. O seu dominio pai segue nunha lista: se ejemplo.com está bloqueado,
+       blog.ejemplo.com tamén, porque requestDomains bloquea os subdominios.
 
-    2. Se o recoñece unha marca. Se betfair está en brands.txt,
-       betfair-noticias.com bloquéase pola súa expresión regular,
-       que non é unha lista da que se poida quitar nada.
+    2. Unha marca o recoñece: se betfair está en brands.txt, a súa
+       expresión regular bloquea betfair-noticias.com igualmente.
 
-    O script non o arranxa: só avisa, para decidir que facer (por
-    exemplo, engadir á extensión unha regra que o permita).
+    Só avisa, non o arranxa: así non se cre que un dominio está permitido
+    cando Chrome o segue bloqueando.
     """
 
     for dominio in sorted(allowlist):
@@ -236,13 +245,17 @@ def comprobar_allowlist(allowlist, listas, marcas):
 def main():
 
     # 1. Ler a allowlist
-    allowlist = preparar_dominios(ler_lista(FICHEIRO_ALLOWLIST), "allowlist")
+    entradas_allowlist = ler_lista(FICHEIRO_ALLOWLIST)
+    allowlist = preparar_dominios(entradas_allowlist, "allowlist")
 
     # 2. Xerar unha regra por cada lista de dominios
     listas = {}
 
     for nome, ficheiro in FONTES.items():
-        dominios = preparar_dominios(ler_lista(ficheiro), nome)
+
+        # Ler e limpar os dominios da fonte
+        entradas = ler_lista(ficheiro)
+        dominios = preparar_dominios(entradas, nome)
 
         # Quitar os dominios da allowlist. Con conxuntos, & dá os que están
         # nos dous (os que se van quitar) e - dá a lista sen eles.

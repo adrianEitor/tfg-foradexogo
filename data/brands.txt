@@ -1,24 +1,23 @@
 # MARCAS DE OPERADORES DE XOGO
 #
-# Extraídas dos dominios de data/sources/dgoj.txt (betfair.es → betfair)
+# Extraídas dos dominios da DGOJ quitando a extensión (betfair.es → betfair)
 # e filtradas manualmente o luns 9 de novembro de 2026.
 #
-# Cada marca xera unha regra regex en build_rules.py para detectar e
-# bloquear dominios que imitan o seu nome engadindo números, guións,
-# subdominios ou cambiando a extensión final (.com, .es, etc.).
-# A regra debe detectar casos como betfair1.es, d1.betfair100.com
-# ou 1xbet-55.com, pero non bloquear dominios como betfairytale.com,
-# que simplemente comezan co mesmo texto.
+# Cada marca xera unha expresión regular que bloquea as copias da súa web
+# (betfair1.es, betfair-de.com), pero non webs como bwinf.de ou
+# coderefinery.org, que só comezan co mesmo texto.
 #
 # Criterio de selección:
-# - Inclúense marcas únicas do sector ou que xa conteñen termos de xogo
-#   (casino, bet, poker, slots, apuestas, bingo...).
-# - Exclúense nomes con risco de falso positivo en webs alleas ao xogo:
-#     só números:       777, 888 (888casino, 888poker e 888sport si entran)
-#     palabras comúns:  marca, versus, emotiva, tombola, enracha, paston,
-#                       granmadrid, euroconcursos, eurojuego
-#     demasiado curtas: paf, mbet
-#     outros negocios:  goldenpark, goldenbull, yosports, mrgreen, bluesblock
+# Os dominios oficiais xa os bloquea a lista da DGOJ; as marcas só engaden
+# a detección de copias. Unha marca exclúese se a súa expresión regular
+# puidese bloquear webs alleas ao xogo. En caso de dúbida, exclúese.
+#
+# Excluídas:
+#   só números:       777, 888 (888casino, 888poker e 888sport si entran)
+#   palabras comúns:  marca, versus, emotiva, tombola, enracha, paston,
+#                     granmadrid, euroconcursos, eurojuego
+#   siglas ambiguas:  paf, mbet
+#   outros negocios:  goldenpark, goldenbull, yosports, mrgreen, bluesblock
 #
 # Formato: unha marca por liña, en minúsculas.
 
