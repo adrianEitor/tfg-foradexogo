@@ -1,13 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="gl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Default Popup Title</title>
-    <meta name="manifest.type" content="browser_action" />
+    <title>FóraDeXogo</title>
+    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="./main.ts"></script>
+    <!-- Cabeceira: icona e nome da extensión -->
+    <header>
+      <img src="/icon/48.png" alt="" width="40" height="40" />
+      <h1>FóraDeXogo</h1>
+    </header>
+
+    <!-- Estado da protección. As regras están sempre activas,
+         así que non fai falta comprobalo con JavaScript. -->
+    <p class="estado">
+      <span class="punto"></span>
+      Protección activa
+    </p>
+
+    <!-- Que bloquea a extensión -->
+    <p class="descricion">
+      Bloquea as webs de apostas das listas da DGOJ e de HaGeZi, e detecta
+      con expresións regulares os dominios que imitan os operadores con licencia.
+    </p>
   </body>
 </html>
