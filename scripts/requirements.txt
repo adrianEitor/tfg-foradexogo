@@ -1,0 +1,8 @@
+# Dependencias dos scripts que xeran as listas de bloqueo.
+# Instalación: python3 -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
+
+# Descarga das fontes (DGOJ e Hagezi)
+requests==2.34.2
+
+# Lectura do HTML das fichas de operadores da DGOJ
+beautifulsoup4==4.15.0

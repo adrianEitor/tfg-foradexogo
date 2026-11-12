@@ -1,0 +1,17 @@
+# LISTA DE PERMITIDOS (ALLOWLIST)
+#
+# Dominios lexítimos que a extensión nunca debe bloquear, incluídos aquí
+# para corrixir falsos positivos das fontes (DGOJ ou Hagezi).
+#
+# Criterio antes de engadir un dominio: comprobar que a web segue activa
+# e é lexítima hoxe en día. Algúns dominios que foron de empresas reais
+# (ex: sedacollege.es, better-homes.es) caducaron e agora son usados por webs
+# de xogo, polo que NON son falsos positivos.
+#
+# Formato: <dominio> # <motivo e data de comprobación>
+
+electropolis.es       # tenda de electrónica (comprobado o luns 9 de novembro de 2026)
+farmaciacasinos.es    # farmacia da vila de Casinos, Valencia (comprobado o luns 9 de novembro de 2026)
+mundodeportivo.com    # xornal deportivo (comprobado o mércores 11 de novembro de 2026)
+resultados-futbol.com # resultados de fútbol, redirixe a besoccer.com (comprobado o mércores 11 de novembro de 2026)
+365scores.com         # resultados deportivos en directo (comprobado o mércores 11 de novembro de 2026)
