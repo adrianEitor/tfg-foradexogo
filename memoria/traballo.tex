@@ -21,6 +21,14 @@
 \usepackage{a4}
 \usepackage{listings}
 
+% --- Bibliografía ---
+% biblatex le as fichas de bibliografia.bib e dálles formato el só.
+% Estilo numérico ([1], [2]...), numeradas pola orde na que se citan no texto.
+% Uso: \cite{clave} no texto; cada ficha explícase en bibliografia.bib.
+\usepackage{csquotes}  % comiñas propias do galego nos títulos citados
+\usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
+\addbibresource{bibliografia.bib}
+
 % --- Ligazóns no PDF ---
 % hyperref fai clicables o índice, as referencias, as citas e os URL,
 % e crea os marcadores laterais do PDF. Cárgase despois dos demais paquetes.
