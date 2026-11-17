@@ -1,18 +1,15 @@
 %
-%  PARA TRABALLOS EN GALLEGO USAR (LINEA 12): \usepackage[galician]{babel}
-%  PARA TRABALLOS EN CASTELLANO USAR (LINEA 13): \usepackage[spanish]{babel}
-%
-% Para los acentos usamos codificacion UTF-8 (LINEA 10): \usepackage[utf8]{inputenc} 
-% Si se usase la codificacion es_ES.ISO-8859-1 (LINEA 11): \usepackage[latin1]{inputenc}
-% La conversion de acentos se hace con: iconv -f UTF-8 -t ISO-8859-1 filename.tex
-%
-% Como se incluyen figuras eps hay que compilar con: latex traballo , dvipdf traballo
+% Ficheiro principal da memoria (modelo oficial tipo B da ETSE).
+% Compílase con latexmk (pdflatex). Desde VS Code, LaTeX Workshop
+% compila ao gardar e deixa o resultado en build/.
 %
 
 \documentclass[12pt,twoside,a4paper]{book}
 % pódense engadir todos os packages necesarios
 \usepackage[utf8]{inputenc}
 % \usepackage[latin1]{inputenc}
+\usepackage[T1]{fontenc}  % letras con til como un só carácter: PDF buscable e mellor guionizado
+\usepackage{lmodern}      % versión moderna da mesma tipografía (Computer Modern)
 \usepackage[galician]{babel}
 % \usepackage[spanish]{babel}
 \usepackage{graphicx}
@@ -27,16 +24,16 @@
 
 
 \addto\captionsgalician{\def\contentsname{Memoria tipo B -- \'{I}ndice xeral }}
-	
+
 
 \begin{document}
 \include{capitulos/titulo}
 \cleardoublepage
 \include{capitulos/certificacion} % paxina de certificación (optativa)
 \cleardoublepage
-\include{capitulos/agradecementos} % paxina de agradecementos (optativa) 
+\include{capitulos/agradecementos} % paxina de agradecementos (optativa)
 \cleardoublepage
-\include{capitulos/resumo} % páxina de resumo (optativa) 
+\include{capitulos/resumo} % páxina de resumo (optativa)
 
 \cleardoublepage
 \pagestyle{plain}
