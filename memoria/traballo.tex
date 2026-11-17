@@ -20,13 +20,53 @@
 \usepackage{latexsym}
 \usepackage{a4}
 \usepackage{listings}
-% \usepackage{hyperref} % menús no pdf pero non leva ben co package galician
+
+% --- Ligazóns no PDF ---
+% hyperref fai clicables o índice, as referencias, as citas e os URL,
+% e crea os marcadores laterais do PDF. Cárgase despois dos demais paquetes.
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\hypersetup
+{
+    pdftitle={Desenvolvemento dunha extensión de navegador para a detección e bloqueo de sitios web de apostas en liña},
+    pdfauthor={Adrián Eitor Morrazo}
+}
+
+% Ao premer nunha referencia, o PDF salta ao comezo da figura ou do cadro
+% e non á súa lenda.
+\usepackage[hypcap=true]{caption}
+
+% babel-galician escribe os números romanos en versalitas e hyperref non sabe
+% pasalas ao texto dos marcadores: sen isto daría un aviso por cada páxina romana.
+\makeatletter
+\pdfstringdefDisableCommands{\let\gl@msc\relax}
+\makeatother
+
+% Nomes que escribe \autoref diante do número. hyperref non trae o galego
+% (sairía "Figure", "chapter"...), así que se definen aquí. Figuras e cadros
+% usan os mesmos nomes ca babel ("Figura", "Cadro") para que coincidan coas lendas.
+%
+% Uso: pór \label{fig:nome} xusto despois do \caption e escribir no texto
+% \autoref{fig:nome}. Sae "Figura 3.1" xa ligado. Prefixos: fig:, cad:, cap:, sec:.
+\addto\extrasgalician
+{%
+    \def\figureautorefname{\figurename}%
+    \def\tableautorefname{\tablename}%
+    \def\chapterautorefname{Capítulo}%
+    \def\appendixautorefname{Apéndice}%
+    \def\sectionautorefname{Sección}%
+    \def\subsectionautorefname{Subsección}%
+    \def\subsubsectionautorefname{Subsección}%
+    \def\equationautorefname{Ecuación}%
+}
 
 
 \addto\captionsgalician{\def\contentsname{Memoria tipo B -- \'{I}ndice xeral }}
 
 
 \begin{document}
+% A portada numérase con letras (non se ven) para que as súas páxinas
+% non coincidan coas páxinas 1 e 2 da introdución nas ligazóns do PDF.
+\pagenumbering{Alph}
 \include{capitulos/titulo}
 \cleardoublepage
 \include{capitulos/certificacion} % paxina de certificación (optativa)
