@@ -1,3 +1,354 @@
 \chapter{Deseño}
+\label{cap:deseno}
 
-Debe describirse como se realiza o Sistema, a división deste en diferentes compoñentes e a comunicación entre eles. Así mesmo, determinarase o equipamento hardware e software necesario, xustificando a súa elección no caso de que non fose un requisito previo. Debe achegarse a un nivel suficiente de detalle que permita comprender a totalidade da estrutura do produto desenvolvido, utilizando no posible representacións gráficas.
+%   Texto orixinal do modelo:
+%   "Debe describirse como se realiza o Sistema, a división deste en
+%   diferentes compoñentes e a comunicación entre eles. Así mesmo,
+%   determinarase o equipamento hardware e software necesario,
+%   xustificando a súa elección no caso de que non fose un requisito
+%   previo. Debe achegarse a un nivel suficiente de detalle que permita
+%   comprender a totalidade da estrutura do produto desenvolvido,
+%   utilizando no posible representacións gráficas."
+%
+% BORRADOR. Pensado para o sistema final: sec:arquitectura reescríbese
+% enteira e cada parte (URL, contido...) só recibe engadidos.
+% Cifras da versión 0.1.0, con datos do 9 de novembro de 2026.
+
+Este capítulo detalla a arquitectura da extensión: os compoñentes que a integran, a forma en que se comunican e a xustificación de cada decisión técnica. A detección actúa en dous momentos: antes de cargar a páxina, a partir do seu enderezo, e despois de cargala, a partir do seu contido.
+
+
+\section{Criterios de deseño}
+\label{sec:criterios}
+
+Antes de describir a arquitectura, convén definir os tres criterios que guiaron o deseño. Ante calquera decisión técnica entre diferentes alternativas, priorizouse sempre a opción que mellor cumprise cos seguintes puntos:
+
+\paragraph{Privacidade.} A ferramenta instálase no navegador habitual do usuario, onde se xestiona información sensible. A extensión debe acceder unicamente aos datos imprescindibles e non enviar ningunha información fóra do equipo: todo o procesamento é local. Ademais, cada capa accede só ao que necesita; a de URL nin sequera chega a ter constancia das webs que visita o usuario (\autoref{sec:capa-url}).
+
+\paragraph{Precisión antes que cobertura.} Considérase máis grave bloquear por erro unha web lexítima, como un xornal deportivo, que deixar pasar unha web de apostas. Ese bloqueo erróneo é o que se coñece como \emph{falso positivo}. Un falso positivo resta confianza na ferramenta, o que pode levar o usuario a desactivala e quedar sen protección. Por outra banda, o que escape dunha capa poderá detectalo a seguinte. Por iso, ante a dúbida, a capa de URL non bloquea.
+
+\paragraph{Reproducibilidade.} As regras de bloqueo non se editan manualmente. Xéranse mediante scripts automatizados a partir de fontes identificadas, e cada lista descargada rexistra a orixe e a data da información. Isto garante que calquera persoa poida obter as mesmas regras partindo dos mesmos datos, e permite comprobar que cambiou entre dúas versións.
+
+\pendente{engadir dous criterios: rendemento (a análise do contido non debe ralentizar a navegación) e alcance da protección (a extensión pon obstáculos ante un impulso; ata onde protexe depende de quen controle o equipo e de como se instale).}
+
+
+\section{Arquitectura xeral}
+\label{sec:arquitectura}
+
+\pendente{reescribir a sección engadindo o \emph{service worker}, o \emph{content script}, a páxina de bloqueo, a páxina de opcións, o almacenamento\dots}
+
+O sistema segue unha arquitectura en capas, unha idea xa usada por outros traballos sobre bloqueo de webs de xogo, como GUPI~\cite{gupi}. Cada capa usa unha información distinta e máis custosa de obter que a anterior, e actúa nun momento diferente:
+
+\begin{itemize}
+    \item \textbf{Antes de cargar a páxina}, a capa de URL compara o enderezo con listas de dominios e con patróns coñecidos (\autoref{sec:capa-url}). É unha comprobación rápida, pero só recoñece as webs que xa están nas listas ou que levan no nome unha marca coñecida.
+    \item \textbf{Despois de cargala}, a análise do contido examina o texto e a estrutura da páxina para detectar webs de xogo que non están nas listas. \pendente{por desenvolver.}
+\end{itemize}
+
+Ademais, o sistema traballa en dous contornos distintos:
+
+\begin{itemize}
+    \item \textbf{No contorno de desenvolvemento}, uns scripts preparan os datos que necesita a extensión, como as regras de bloqueo, e o framework WXT (\autoref{sec:tecnoloxias}) empaquétaos nela.
+    \item \textbf{No navegador do usuario}, eses datos aplícanse a cada páxina que se visita.
+\end{itemize}
+
+A extensión configúrase en \ficheiro{wxt.config.ts}, a partir do cal WXT xera o manifesto (\ficheiro{manifest.json}), o ficheiro que le Chrome para saber que compoñentes ten a extensión e que permisos necesita.
+
+O único permiso é \texttt{declarativeNetRequest}, que permite bloquear sen permisos sobre as webs~\cite{chrome-dnr}. Por iso, ao instalala, Chrome só avisa de que a extensión pode \enquote{bloquear contido en calquera páxina}, e non de que poida ler os datos das webs. Cando se bloquea unha petición, Chrome mostra a súa propia páxina de erro. Unha páxina de bloqueo propia esixe permisos sobre as webs, así que se incorporará xunto coa análise do contido, que tamén os necesita. \pendente{reescribir este parágrafo cos permisos novos (\texttt{host\_permissions}, \texttt{web\_accessible\_resources}) e a páxina de bloqueo.}
+
+Por último, o \textit{popup} que se abre ao facer clic na icona da extensión é só informativo: mostra que a protección está activa e que fontes usa, pero non intervén no bloqueo, do que se encarga Chrome.
+
+\pendente{figura da arquitectura completa da extensión.}
+
+
+\section{Bloqueo por URL}
+\label{sec:capa-url}
+
+A capa de URL apóiase na API \texttt{declarativeNetRequest}, que segue un modelo declarativo: a extensión define as regras de antemán e Chrome aplícaas por si mesmo a cada petición~\cite{chrome-dnr}. Así, esta capa non necesita ver as webs que se visitan.
+
+\subsection{Funcionamento xeral}
+\label{sec:fluxo}
+
+A capa de URL funciona en catro etapas; as tres primeiras están automatizadas no contorno de desenvolvemento (\autoref{fig:fluxo}):
+
+\begin{enumerate}
+
+    \item \textbf{Obtención dos datos.} Dous scripts en Python encárganse de obter as listas de dominios de xogo. Por unha banda, \ficheiro{fetch_dgoj.py} extrae os dominios do rexistro da DGOJ e, pola outra, \ficheiro{fetch_hagezi.py} descarga a lista comunitaria HaGeZi. Os resultados gárdanse en ficheiros de texto. O proxecto conta tamén con dous ficheiros de apoio: \ficheiro{brands.txt}, coas marcas dos operadores, que se usan para detectar copias das súas webs, e \ficheiro{allowlist.txt}, cos dominios lexítimos que nunca se deben bloquear, para corrixir os falsos positivos das fontes.
+    
+    \item \textbf{Xeración das regras.} O script \ficheiro{build_rules.py} procesa eses catro ficheiros: valida os dominios, aplica a lista de permitidos e xera os tres ficheiros de regras, en formato de texto JSON (\ficheiro{dgoj.json}, \ficheiro{hagezi.json} e \ficheiro{marcas.json}).
+    
+    \item \textbf{Empaquetado.} O ficheiro \ficheiro{wxt.config.ts} declara os tres JSON como ficheiros de regras. Ao compilar, WXT cópiaos á extensión e xera o manifesto a partir desa configuración.
+    
+    \item \textbf{Aplicación en Chrome.} Tras a instalación, o navegador procesa o manifesto, carga as regras en memoria e comézaas a aplicar en cada petición.
+    
+\end{enumerate}
+
+Os scripts non se chaman entre si, polo que calquera deles pode modificarse ou volver executarse por separado. As listas descargadas comparten formato: unha cabeceira de comentarios coa orixe e a data da información e, despois, un dominio por liña en orde alfabética.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[node distance=0.5cm and 0.6cm]
+
+        % --- 1. Obtención dos datos ---
+        \node[script, minimum width=2.95cm] (fdgoj) {fetch\_dgoj.py};
+        \node[fonte, above=0.1cm of fdgoj] (sdgoj) {DGOJ (web)};
+        \node[ficheiro, right=0.5cm of fdgoj.east, anchor=west] (tdgoj) {dgoj.txt};
+
+        \node[script, minimum width=2.95cm, below=0.9cm of fdgoj] (fhag) {fetch\_hagezi.py};
+        \node[fonte, above=0.1cm of fhag] (shag) {HaGeZi (GitHub)};
+        \node[ficheiro, right=0.5cm of fhag.east, anchor=west] (thag) {hagezi\_medium.txt};
+
+        \node[apoio, below=0.45cm of thag.south west, anchor=north west] (brands) {brands.txt};
+        \node[apoio, below=0.2cm of brands.south west, anchor=north west] (allow) {allowlist.txt};
+        \node[fonte, align=left, anchor=north east] at ($(allow.south west)+(-0.15,0.95)$) {Ficheiros\\de apoio};
+
+        % --- 2. Xeración das regras ---
+        \node[script, right=0.9cm of thag, yshift=-0.75cm] (build) {build\_rules.py};
+        \node[ficheiro, minimum width=2.2cm, right=0.8cm of build, yshift=0.95cm] (jdgoj) {dgoj.json};
+        \node[ficheiro, minimum width=2.2cm, below=0.2cm of jdgoj] (jhag) {hagezi.json};
+        \node[ficheiro, minimum width=2.2cm, below=0.2cm of jhag] (jmar) {marcas.json};
+
+        % --- 3. Empaquetado ---
+        \node[compoñente, below=0.8cm of jmar] (wxt) {WXT\\[-1pt]{\scriptsize\ttfamily wxt.config.ts}};
+
+        % --- 4. Aplicación en Chrome ---
+        \node[compoñente, below=2.3cm of wxt] (ext) {Extensión\\[-1pt]instalada};
+        \node[compoñente, left=1.2cm of ext] (chrome) {Chrome aplica as regras\\[-1pt]a cada petición};
+
+        % --- Frechas: as entradas de build_rules.py xúntanse nunha liña ---
+        \draw[frecha] (fdgoj) -- (tdgoj);
+        \draw[frecha] (fhag)  -- (thag);
+        \coordinate (entrada) at ($(build.west)+(-0.45,0)$);
+        \foreach \orixe in {tdgoj, thag, brands, allow}
+            \draw[draw=black!70] (\orixe.east) -- (\orixe.east -| entrada) -- (entrada);
+        \draw[frecha] (entrada) -- (build.west);
+        \coordinate (saida) at ($(build.east)+(0.45,0)$);
+        \draw[draw=black!70] (build.east) -- (saida);
+        \foreach \destino in {jdgoj, jhag, jmar}
+            \draw[frecha] (saida) |- (\destino.west);
+        \draw[frecha] (jmar) -- (wxt);
+        \draw[frecha] (wxt) -- (ext);
+        \draw[frecha] (ext) -- node[above, font=\scriptsize] {Regras} (chrome);
+
+        % --- Etapas, coa mesma numeración que no texto ---
+        \coordinate (alto) at ($(sdgoj.north)+(0,0.2)$);
+        \coordinate (m1) at ($(fdgoj.north west)!0.5!(thag.north east)$);
+        \coordinate (m2) at ($(build.north)!0.5!(jdgoj.north)$);
+        \node[etapa, anchor=south] (e1) at (m1 |- alto) {1. Obtención dos datos};
+        \node[etapa, anchor=south] (e2) at (m2 |- alto) {2. Xeración das regras};
+        \node[etapa, anchor=east] (e3) at ($(wxt.west)+(-0.2,0)$) {3. Empaquetado};
+        \node[etapa, anchor=south] (e4) at ($(chrome.north)+(0,0.15)$) {4. Aplicación en Chrome};
+
+        % --- Zonas ---
+        \node[nomezona, anchor=south west] (t1) at ($(e1.north west -| fhag.west)+(-0.1,0.05)$) {Contorno de desenvolvemento};
+        \node[nomezona, anchor=south west] (t2) at ($(e4.north -| fhag.west)+(-0.1,0.05)$) {Navegador do usuario};
+        \begin{scope}[on background layer]
+            \node[zona, fill=black!2, fit=(t1) (e1) (e2) (fhag) (allow) (jdgoj) (wxt)] {};
+            \node[zona, fill=black!2, fit=(t2) (e4) (chrome) (ext) (fhag.west |- ext) (wxt.east |- ext)] {};
+        \end{scope}
+    \end{tikzpicture}
+    \caption{Funcionamento da capa de URL, desde a obtención das listas ata a aplicación das regras en Chrome.}
+    \label{fig:fluxo}
+\end{figure}
+
+\subsection{Fontes de dominios}
+\label{sec:fontes}
+
+\paragraph{Fonte oficial: a DGOJ.}
+\label{sec:dgoj}
+A Dirección General de Ordenación del Juego (DGOJ) é o organismo que regula o xogo en liña en España~\cite{lei-xogo}. Publica na súa web o rexistro de operadores con licenza e, para cada un, a lista de dominios autorizados~\cite{dgoj-operadores}. 
+
+Como a DGOJ non ofrece os datos nun formato descargable, \ficheiro{fetch_dgoj.py} obténos mediante \emph{scraping}, é dicir, extraendo os datos das propias páxinas: percorre a listaxe de operadores e le os dominios da ficha de cada un. O script identifícase e, para non sobrecargar o servidor público, espera entre peticións.
+
+De cada ligazón, o script garda só o dominio e normalízao: pásao a minúsculas e quítalle o \dominio{www.} inicial. Este último paso aproveita o funcionamento da condición \texttt{requestDomains} de \texttt{declarativeNetRequest}, que bloquea o dominio indicado e todos os seus subdominios, pero nunca o seu dominio pai~\cite{chrome-dnr} (\autoref{fig:dominios}). Así, \dominio{betfair.es} cobre tamén \dominio{www.betfair.es} e \dominio{apuestas.betfair.es}. Os demais subdominios consérvanse: quitarlle \dominio{apuestas.} a \dominio{apuestas.marca.es} deixaría \dominio{marca.es} e bloquearía o xornal enteiro.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            dom/.style   = {font=\footnotesize\ttfamily, inner sep=3pt, anchor=west},
+            liña/.style  = {draw=black!50},
+            zonab/.style = {fill=red!12, rounded corners=4pt, inner sep=2pt},
+        ]
+
+        % Esquerda: na lista está o dominio pai
+        \node[dom] (b)  at (0,0)       {betfair.es};
+        \node[dom] (b1) at (0.6,-0.65) {www.betfair.es};
+        \node[dom] (b2) at (0.6,-1.3)  {apuestas.betfair.es};
+        \draw[liña] ($(b.south west)+(0.25,0)$) |- (b1.west);
+        \draw[liña] ($(b.south west)+(0.25,0)$) |- (b2.west);
+
+        % Dereita: na lista está un subdominio
+        \node[dom] (m)  at (5.9,0)       {marca.es};
+        \node[dom] (m1) at (6.5,-0.65) {www.marca.es};
+        \node[dom] (m2) at (6.5,-1.3)  {apuestas.marca.es};
+        \draw[liña] ($(m.south west)+(0.25,0)$) |- (m1.west);
+        \draw[liña] ($(m.south west)+(0.25,0)$) |- (m2.west);
+
+        % O que se bloquea
+        \begin{scope}[on background layer]
+            \node[zonab, fit=(b) (b1) (b2)] {};
+            \node[zonab, fit=(m2)] {};
+        \end{scope}
+
+        % Anotacións, co mesmo estilo que as da figura do fluxo
+        \node[fonte, anchor=east] at ($(b.west)+(-0.25,0)$) {Na lista $\rightarrow$};
+        \node[fonte, anchor=west] at ($(m2.east)+(0.25,0)$) {$\leftarrow$ Na lista};
+    \end{tikzpicture}
+    \caption{Alcance dunha regra con \texttt{requestDomains}: bloquea o dominio da lista e os seus subdominios, pero nunca o seu dominio pai.}
+    \label{fig:dominios}
+\end{figure}
+
+Se non obtén ningún dominio, o script detense cun erro, para non xerar unha lista baleira se a web da DGOJ cambia.
+
+\paragraph{Fonte comunitaria: HaGeZi.}
+\label{sec:hagezi}
+A DGOJ só recolle os operadores con licenza en España. Para estender o bloqueo a un maior número de webs de xogo, sexan internacionais ou sen licenza, úsase a lista de xogo de HaGeZi, un proxecto comunitario de listas de bloqueo publicado en GitHub con licenza GPL-3.0~\cite{hagezi}. Escolleuse o formato de só dominios, no que cada entrada cobre tamén os seus subdominios, igual que \texttt{requestDomains}, polo que a lista se usa sen transformala. Das tres variantes que ofrece (\emph{mini}, \emph{medium} e completa), úsase a intermedia como punto de partida; a elección definitiva queda aberta. \pendente{xustificar a variante escollida, dar opción de cambiala\dots}
+
+O script \ficheiro{fetch_hagezi.py} descarga a lista e comproba que chegou completa. Como a lista cambia con frecuencia, as cifras deste capítulo refírense á copia do repositorio, do 9 de novembro de 2026.
+
+Usar esta fonte implica depender dun terceiro, asumir os seus falsos positivos, que se corrixen coa lista de permitidos, e publicar a extensión coa mesma licenza GPL-3.0. A cambio, complementa a DGOJ cun volume de dominios moito maior: 144\,569 fronte a 131.
+
+HaGeZi inclúe tamén o xogo do Estado, como Loterías y Apuestas del Estado e a ONCE. Por decisión de deseño, non se exclúen: aínda que sexan legais, seguen sendo webs de apostas.
+
+\paragraph{Lista de permitidos.}
+\label{sec:allowlist}
+Polo seu tamaño, a lista de HaGeZi inclúe algúns falsos positivos, como o xornal deportivo \dominio{mundodeportivo.com}. Para excluílos úsase unha lista de permitidos, \ficheiro{allowlist.txt}, na que cada entrada indica o motivo e a data en que se comprobou. Antes de engadir un dominio compróbase que corresponde actualmente a unha web lexítima, sen fiarse só do nome, xa que algúns dominios caducados pasan a usarse para xogo. Non se pretende corrixir toda a lista, que cambia con frecuencia, senón só os casos evidentes ou relevantes para usuarios en España, conforme se detectan.
+
+A lista de permitidos aplícase ao xerar as regras: \ficheiro{build_rules.py}
+exclúe eses dominios das listas. Aínda así, un dominio permitido segue bloqueado
+se é subdominio dun dominio bloqueado ou se o recoñece a expresión regular dunha
+marca (\autoref{sec:marcas}); o script detecta estes casos e avisa.
+
+\subsection{Detección de copias por marca}
+\label{sec:marcas}
+
+Os operadores crean copias das súas webs con nomes parecidos, como poden ser \dominio{1xbet008.com} ou \dominio{d1.betfair100.com}. HaGeZi xa recolle moitas delas, pero unha lista só bloquea as copias que coñece. Unha expresión regular recoñece en cambio a forma do nome e detecta tamén as novas. Ademais, como as marcas saen da DGOJ, esta detección céntrase nos operadores con licenza en España e segue un criterio propio, sen depender dun terceiro.
+
+Enténdese por marca o nome do operador tal como aparece no seu dominio oficial: de \dominio{betfair.es}, \texttt{betfair}. As marcas extraéronse dos dominios da DGOJ e quedaron 104 das 122 candidatas (\autoref{cad:marcas-excluidas}). O criterio foi excluír calquera marca que puidese bloquear webs alleas ao xogo, tamén en caso de dúbida: os dominios oficiais xa os bloquea a lista da DGOJ, así que excluír unha marca só supón non detectar as súas copias.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Marcas excluídas, por motivo.}
+    \label{cad:marcas-excluidas}
+    \begin{tabular}{|L{4.5cm}|L{9cm}|}
+        \hline
+        \textbf{Motivo} & \textbf{Marcas} \\ \hline\hline
+        Só números & 777, 888 (si entran 888casino, 888poker e 888sport) \\ \hline
+        Palabras comúns & marca, versus, emotiva, tombola, enracha, paston, granmadrid, euroconcursos, eurojuego \\ \hline
+        Siglas ambiguas & paf, mbet \\ \hline
+        Nome compartido con outros negocios & goldenpark, goldenbull, yosports, mrgreen, bluesblock \\ \hline
+    \end{tabular}
+\end{table}
+
+Cada marca xera unha regra cunha condición \texttt{regexFilter}, que compara unha expresión regular coa URL completa~\cite{chrome-dnr}. Chrome avalía estas expresións co motor RE2, que garante que ningunha poida disparar o tempo de comparación~\cite{re2}. As copias adoitan ser a marca seguida dun número ou dun guión e algo máis, e a expresión recoñece xusto iso. Para \texttt{betfair} é a seguinte, e o \autoref{cad:regex} explica as súas partes:
+
+\begin{center}
+    \verb|^https?://([a-z0-9-]+\.)*betfair[0-9]*(-[a-z0-9-]*)?\.|
+\end{center}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Partes da expresión regular dunha marca.}
+    \label{cad:regex}
+    \begin{tabular}{|l|L{9.4cm}|}
+        \hline
+        \textbf{Parte} & \textbf{Significado} \\ \hline\hline
+        \verb|^https?://| & A URL empeza polo protocolo, así que a marca só se busca no dominio e non noutra parte da URL, como nunha busca (\dominio{google.com/search?q=betfair}) \\ \hline
+        \verb|([a-z0-9-]+\.)*| & Subdominios opcionais diante (\dominio{www.}, \dominio{casino.}) \\ \hline
+        \verb|betfair| & A marca, ao comezo dunha parte do dominio \\ \hline
+        \verb|[0-9]*| & Números opcionais (\texttt{betfair100}) \\ \hline
+        \verb|(-[a-z0-9-]*)?| & Un guión opcional e o que siga (\texttt{betfair-de}) \\ \hline
+        \verb|\.| & O punto que pecha esa parte. O resto non se comproba, así que serve para calquera terminación (\dominio{.es}, \dominio{.com}) \\ \hline
+    \end{tabular}
+\end{table}
+
+O \autoref{cad:exemplos-regex} mostra algúns exemplos. Destaca \dominio{kirolbet.es}, a web principal dun operador con licenza: a DGOJ só recolle o subdominio \dominio{apuestas.kirolbet.es} e HaGeZi non a inclúe, así que só a bloquea a regra da marca.
+
+Unha expresión máis permisiva, que aceptase calquera texto despois da marca ou a marca en calquera posición, detectaría máis copias, pero tamén bloquearía webs lexítimas como \dominio{coderefinery.org} ou \dominio{office365.com}. Polo criterio de precisión, prefírese que se escape algunha copia, que poderán detectar HaGeZi ou a análise do contido.
+
+
+\begin{table}[htbp]
+    \centering
+    \caption{Exemplos de dominios fronte á expresión regular das marcas.}
+    \label{cad:exemplos-regex}
+    \begin{tabular}{|l|l|L{6.5cm}|}
+        \hline
+        \textbf{Dominio} & \textbf{Resultado} & \textbf{Motivo} \\ \hline\hline
+        \dominio{betfair1.es} & bloqueado & marca e número \\ \hline
+        \dominio{betfair-de.com} & bloqueado & marca, guión e texto \\ \hline
+        \dominio{d1.betfair100.com} & bloqueado & a marca comeza unha parte do dominio \\ \hline
+        \dominio{kirolbet.es} & bloqueado & non está en ningunha lista; só a detecta a marca \\ \hline
+        \dominio{coderefinery.org} & carga & letras pegadas á marca \texttt{codere} \\ \hline
+        \dominio{office365.com} & carga & contén a marca \texttt{ice36}, pero non ao comezo \\ \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Xeración das regras}
+\label{sec:xeracion}
+
+\pendente{coa páxina de bloqueo propia, as peticións \texttt{main\_frame} pasarán da acción \texttt{block} a \texttt{redirect}. Revisar a acción, o listado, o número de regras e se \texttt{sub\_frame} segue con \texttt{block}, o que duplicaría as regras.}
+
+\ficheiro{build_rules.py} converte as listas en regras de \texttt{declarativeNetRequest}. Cada regra ten un identificador, unha acción (aquí, \texttt{block}) e unha condición que indica a que peticións se aplica (\autoref{fig:regra-json}). A condición inclúe tamén os tipos de petición: as regras aplícanse tanto á páxina que se abre (\texttt{main\_frame}) como ás páxinas incrustadas dentro doutra (\texttt{sub\_frame}, os \emph{iframes}). Así, unha web de apostas tampouco pode mostrarse dentro doutra páxina.
+
+\begin{figure}[htbp]
+    \centering
+\begin{lstlisting}[basicstyle=\ttfamily\small, frame=single]
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "requestDomains": [
+        "1xbet.es",
+        "44-aces.es",
+        "...",
+        "betfair.es",
+        "..."
+      ],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  }
+]
+\end{lstlisting}
+    \caption{Comezo do ficheiro de regras \texttt{dgoj.json} (abreviado).}
+    \label{fig:regra-json}
+\end{figure}
+
+Cada fonte vai enteira nunha soa regra: a lista \texttt{requestDomains} da súa condición recolle todos os seus dominios. Chrome garante 30\,000 regras estáticas por extensión, pero o límite conta regras e non dominios~\cite{chrome-dnr}. Así, HaGeZi, con máis de cen mil dominios, ocupa unha soa regra.
+
+Agrupar os dominios reduce o número de regras, pero non o volume de datos: o ficheiro de regras de HaGeZi ocupa uns 4~MB, e Chrome garda ao instalar a extensión unha versión indexada de tamaño parecido. Comprimida para a súa distribución, a extensión ocupa menos de 1~MB.
+
+As marcas, en cambio, levan unha regra cada unha, porque cada regra admite unha soa expresión regular. Chrome admite ata 1\,000 regras deste tipo, e cada unha debe ocupar menos de 2~KB unha vez compilada~\cite{chrome-dnr}; as das marcas son curtas e quedan moi por debaixo. En total, a extensión usa 106 regras: unha por fonte e unha por marca.
+
+Antes de escribir as regras, o script valida cada dominio: pásao a minúsculas, converte os que levan tiles ou ñ a \emph{punycode}, a forma que admite Chrome (\texttt{españa.es} $\rightarrow$ \dominio{xn--espaa-rta.es}), e descarta os non válidos. Unha soa entrada incorrecta invalidaría a regra e, con ela, toda a fonte, sen ningún aviso~\cite{chrome-dnr}.
+
+As regras de cada fonte e as das marcas gárdanse en ficheiros separados, e Chrome trata cada ficheiro como un conxunto de regras (\emph{ruleset}) independente. Son conxuntos estáticos: as listas xa se coñecen ao compilar a extensión, así que van dentro dela. A vantaxe de separalos é que cada un se pode activar ou desactivar por si só, o que dá flexibilidade tanto para avaliar cada fonte como para axustar o bloqueo no futuro. Os tres conxuntos decláranse no manifesto, activos dende a instalación, xunto coa versión mínima de Chrome: a 101, a primeira que admite \texttt{requestDomains}.
+
+\subsection{Limitacións}
+\label{sec:limitacions-url}
+
+A capa de URL só ve o enderezo, así que unha web de xogo que non estea nas listas nin use unha marca coñecida carga con normalidade; para iso está a análise do contido. Ademais, as listas van dentro da extensión: actualizalas obriga a xerar de novo as regras e publicar unha versión nova. Por último, Chrome non permite que unha extensión se active por si mesma nas xanelas de incógnito: ten que autorizala o usuario.
+
+
+\pendente{engadir as novas seccións.}
+
+
+\section{Tecnoloxías empregadas}
+\label{sec:tecnoloxias}
+
+O \autoref{cad:tecnoloxias} recolle as tecnoloxías empregadas; as versións e a instalación detállanse no manual técnico.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Tecnoloxías empregadas.}
+    \label{cad:tecnoloxias}
+    \begin{tabular}{|L{3.4cm}|L{9.4cm}|}
+        \hline
+        \textbf{Tecnoloxía} & \textbf{Uso e motivo} \\ \hline\hline
+        WXT~\cite{wxt} & Framework de código aberto para desenvolver extensións de navegador. Cada compoñente da extensión gárdase nun cartafol determinado, e WXT detéctao e xera o manifesto a partir del e da configuración. Durante o desenvolvemento, recarga a extensión ao gardar os cambios, e permite compilar o mesmo código para varios navegadores. Ademais, usa TypeScript por defecto e non impón ningunha biblioteca de interface. Así, o traballo céntrase na detección \\ \hline
+        TypeScript~\cite{typescript} & Linguaxe principal do código que se executa no navegador. Engade tipos a JavaScript e convértese nel ao compilar, polo que funciona en calquera navegador. Os tipos permiten detectar erros no editor, antes de executar o código, e describen a forma dos datos, como as regras de bloqueo \\ \hline
+        Python (\texttt{requests}, \texttt{BeautifulSoup}) & Scripts que descargan as fontes e xeran as regras. Só se usa no contorno de desenvolvemento e ten bibliotecas de referencia para descargar e analizar páxinas web \\ \hline
+        Google Chrome (101 ou posterior) & Navegador para o que se desenvolve a extensión, por ser o máis usado~\cite{statcounter} e onde naceu \texttt{declarativeNetRequest} \\ \hline
+    \end{tabular}
+\end{table}
+
+\pendente{compatibilidade con Firefox e outros navegadores. WXT xa permite compilar para eles.}
