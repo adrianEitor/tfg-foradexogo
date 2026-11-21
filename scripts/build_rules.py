@@ -325,8 +325,11 @@ def main():
         if not MARCA_VALIDA.match(marca):
             raise SystemExit(f"ERRO: marca non válida en brands.txt: {marca!r}")
 
-    gardar("marcas", regras_marcas(marcas))
-    print(f"marcas: {len(marcas)} regras con expresión regular")
+    # O número de regras cóntase en vez de calcularse: así o mensaxe
+    # segue sendo correcto aínda que cambie cantas regras xera cada marca
+    regras = regras_marcas(marcas)
+    gardar("marcas", regras)
+    print(f"marcas: {len(marcas)} marcas ({len(regras)} regras)")
 
     # 4. Dato informativo: dominios que aparecen nas dúas listas
     comuns = listas["dgoj"] & listas["hagezi"]
