@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="gl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- O título da pestana xa di que pasou, aínda que non se mire a páxina -->
+    <title>Web bloqueada · FóraDeXogo</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <!-- Icona decorativa: o texto xa di de que extensión se trata -->
+      <img src="/icon/96.png" alt="" width="48" height="48" />
+
+      <h1>Esta web está bloqueada</h1>
+
+      <p class="explicacion">
+        A extensión FóraDeXogo bloqueou esta páxina porque é unha web de
+        apostas ou de xogo en liña.
+      </p>
+
+      <!-- Detalles: a web e a fonte que a recoñeceu. Están ocultos
+           ata que main.ts os enche cos parámetros da URL. -->
+      <p class="detalles" id="detalles" hidden>
+        <span class="dominio" id="dominio" hidden></span>
+        <span class="fonte" id="fonte" hidden></span>
+      </p>
+
+      <button type="button" id="pestana-nova">Abrir unha pestana nova</button>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
