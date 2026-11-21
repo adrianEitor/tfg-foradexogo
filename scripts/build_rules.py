@@ -294,7 +294,7 @@ def main():
     entradas_allowlist = ler_lista(FICHEIRO_ALLOWLIST)
     allowlist = preparar_dominios(entradas_allowlist, "allowlist")
 
-    # 2. Xerar unha regra por cada lista de dominios
+    # 2. Xerar as regras de cada lista de dominios
     listas = {}
 
     for nome, ficheiro in FONTES.items():
@@ -316,7 +316,7 @@ def main():
         listas[nome] = dominios
         print(f"{nome}: {len(dominios)} dominios ({len(permitidos)} quitados pola allowlist)")
 
-    # 3. Xerar unha regra por cada marca. set() quita as repetidas
+    # 3. Xerar as regras de cada marca. set() quita as repetidas
     #    e sorted() ordénaas alfabeticamente.
     marcas = sorted(set(ler_lista(FICHEIRO_MARCAS)))
 
