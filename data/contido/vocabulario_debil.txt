@@ -13,6 +13,8 @@
 #     cuota («cuota de autónomos»), bet, odds
 #   - expresións máis frecuentes fóra do xogo: depósito mínimo, primer
 #     depósito, cuota mínima, cashback, minimum deposit, deposit bonus
+#   - textos de botóns (cash out): van só nas listas de botóns, porque o
+#     texto dun botón tamén é texto da páxina e sumaría dúas veces
 #
 # Fontes:
 #   Lei 13/2011          Lei 13/2011, de regulación do xogo (art. 3: tipos
@@ -55,7 +57,15 @@ blackjack
 jackpot
 slots                      # en España úsase moito; «slot» en singular non (hardware, aeroportos)
 plinko                     # xogo de casino, pero tamén concurso de televisión
-cash out                   # pechar unha aposta antes de tempo; en inglés tamén é financeiro
+rollover                   # requisitos de aposta dun bono; en finanzas tamén se usa
+
+# Pronósticos deportivos (webs que din a que apostar)
+apuesta del día
+apuestas del día
+pronóstico deportivo
+pronósticos deportivos
+stake
+pick
 
 # Condicións que tamén saen nas noticias (RD 958/2020, art. 13)
 apuesta máxima

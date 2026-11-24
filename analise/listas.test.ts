@@ -86,3 +86,30 @@ for (const lista of LISTAS)
     });
   });
 }
+
+
+// 3. Os dous eixes non se mesturan: unha expresión non pode estar nunha
+// lista de tema (vocabulario) e nunha de funcionalidade (botóns). O
+// texto dos botóns tamén é texto da páxina: sumaría nos dous eixes.
+describe('tema e funcionalidade', () =>
+{
+  it('ningunha expresión está no vocabulario e nos botóns á vez', () =>
+  {
+    // Xuntar as listas de cada eixe
+    const tema = [...VOCABULARIO_FORTE, ...VOCABULARIO_DEBIL];
+    const funcionalidade = [...BOTONS_FORTES, ...BOTONS_DEBILES];
+
+    // Recoller as que están nos dous, para que o erro diga cales son
+    const repetidas: string[] = [];
+
+    for (const expresion of tema)
+    {
+      if (funcionalidade.includes(expresion))
+      {
+        repetidas.push(expresion);
+      }
+    }
+
+    expect(repetidas).toEqual([]);
+  });
+});

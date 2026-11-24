@@ -4,13 +4,14 @@
 # xogo. Son sinais de funcionalidade: a páxina permite xogar, non só
 # fala de xogo.
 #
-# Só se miran textos curtos de botóns e ligazóns (unhas 4 ou 5
-# palabras): nun botón as palabras perden o sentido figurado, e
-# «apostar» xa non pode ser «apostar pola innovación». Os titulares
-# enlazados das noticias son máis longos e quedan fóra.
+# Só se miran os elementos nos que se fai clic (botóns, ligazóns,
+# botóns de formulario) con texto curto, de ata 6 palabras. Non se miran
+# as ligazóns dentro dos titulares das noticias. Se o botón só ten unha
+# icona, lese a súa descrición (aria-label).
 #
 # Criterio: un botón é forte se non aparece fóra das webs de xogo.
-# Se ten outros usos (bancos, editores de imaxes...), vai á lista débil.
+# Se ten outros usos (bancos, transporte, webs de empresas...), vai á
+# lista débil.
 #
 # Fontes:
 #   RD 958/2020          Real Decreto 958/2020, que regula a publicidade do
@@ -19,8 +20,9 @@
 #                        norma non recolle
 #
 # Formato: unha expresión por liña, en minúsculas, con cada variante na
-# súa liña. Búscase dentro do texto do botón: «apostar» xa recoñece
-# «Apostar ahora», así que non se inclúe unha expresión que contén outra.
+# súa liña. Búscase dentro do texto do botón: «haz tu apuesta» xa
+# recoñece «Haz tu apuesta ahora», así que non se inclúe unha expresión
+# que contén outra.
 
 # Xogar con diñeiro (RD 958/2020, art. 13.6)
 jugar con dinero real
@@ -30,22 +32,11 @@ juega por dinero real
 play for real
 
 # Apostar (linguaxe do sector)
-apostar
+apostar ahora
+apostar ya
 apuesta ya
 apuesta ahora
 haz tu apuesta
 realizar apuesta
 place bet
 bet now
-
-# Bonos (linguaxe do sector)
-reclamar bono
-reclamar el bono
-reclamar tu bono
-obtener bono
-obtener el bono
-consigue tu bono
-activar bono
-activar el bono
-claim bonus
-claim your bonus

@@ -22,7 +22,6 @@
 # Condicións das promocións (RD 958/2020, art. 13.4.d)
 requisito de apuesta
 requisitos de apuesta
-rollover                    # linguaxe do sector: nome que reciben nas webs os requisitos de aposta
 liberar el bono
 liberar bono
 liberar tu bono
@@ -37,12 +36,16 @@ cuota mejorada
 cuotas mejoradas
 giro gratis
 giros gratis
+giro gratuito
 giros gratuitos
 tirada gratis
 tiradas gratis
+tirada gratuita
 tiradas gratuitas
 
 # Linguaxe do sector
+# Os bonos de benvida tamén se usan noutras webs (bancos, webs de
+# investimento), pero sobre todo nas de xogo
 bono de bienvenida
 bonos de bienvenida
 bono sin depósito
