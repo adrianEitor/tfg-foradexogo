@@ -1,0 +1,51 @@
+# BOTÓNS FORTES
+#
+# Textos de botóns e ligazóns que só teñen sentido nunha web que ofrece
+# xogo. Son sinais de funcionalidade: a páxina permite xogar, non só
+# fala de xogo.
+#
+# Só se miran textos curtos de botóns e ligazóns (unhas 4 ou 5
+# palabras): nun botón as palabras perden o sentido figurado, e
+# «apostar» xa non pode ser «apostar pola innovación». Os titulares
+# enlazados das noticias son máis longos e quedan fóra.
+#
+# Criterio: un botón é forte se non aparece fóra das webs de xogo.
+# Se ten outros usos (bancos, editores de imaxes...), vai á lista débil.
+#
+# Fontes:
+#   RD 958/2020          Real Decreto 958/2020, que regula a publicidade do
+#                        xogo en liña (art. 13.6: diñeiro real)
+#   linguaxe do sector   expresión que usan as webs de xogo pero que a
+#                        norma non recolle
+#
+# Formato: unha expresión por liña, en minúsculas, con cada variante na
+# súa liña. Búscase dentro do texto do botón: «apostar» xa recoñece
+# «Apostar ahora», así que non se inclúe unha expresión que contén outra.
+
+# Xogar con diñeiro (RD 958/2020, art. 13.6)
+jugar con dinero real
+jugar por dinero real
+juega con dinero real
+juega por dinero real
+play for real
+
+# Apostar (linguaxe do sector)
+apostar
+apuesta ya
+apuesta ahora
+haz tu apuesta
+realizar apuesta
+place bet
+bet now
+
+# Bonos (linguaxe do sector)
+reclamar bono
+reclamar el bono
+reclamar tu bono
+obtener bono
+obtener el bono
+consigue tu bono
+activar bono
+activar el bono
+claim bonus
+claim your bonus

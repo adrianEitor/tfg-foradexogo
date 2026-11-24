@@ -1,0 +1,76 @@
+# VOCABULARIO FORTE
+#
+# Expresións que só teñen sentido nunha web que ofrece xogo ou empuxa
+# a xogar. Cada unha suma unha vez na análise do contido; ningunha
+# bloquea por si soa: tamén fai falta funcionalidade (botóns, cotas...).
+#
+# Criterio: unha expresión é forte se non aparece ao informar sobre o
+# xogo nin noutros contextos. Proba: sairía nunha noticia sobre o xogo?
+# Se si, vai á lista débil (tragaperras, conta de xogo, cashback...).
+#
+# Fontes:
+#   RD 958/2020          Real Decreto 958/2020, que regula a publicidade do
+#                        xogo en liña (art. 3.b e 13: promocións e as súas
+#                        condicións)
+#   linguaxe do sector   expresión que usan as webs de xogo pero que a
+#                        norma non recolle
+#
+# Formato: unha expresión por liña, en minúsculas. Cada variante vai na
+# súa liña (plural, gratis/gratuíta...), porque se buscan expresións
+# completas. As tiles dan igual: o texto e a lista normalízanse igual.
+
+# Condicións das promocións (RD 958/2020, art. 13.4.d)
+requisito de apuesta
+requisitos de apuesta
+rollover                    # linguaxe do sector: nome que reciben nas webs os requisitos de aposta
+liberar el bono
+liberar bono
+liberar tu bono
+dinero retirable
+
+# Promocións (RD 958/2020, art. 3.b e 13.6.e)
+apuesta gratis
+apuestas gratis
+apuesta gratuita
+apuestas gratuitas
+cuota mejorada
+cuotas mejoradas
+giro gratis
+giros gratis
+giros gratuitos
+tirada gratis
+tiradas gratis
+tiradas gratuitas
+
+# Linguaxe do sector
+bono de bienvenida
+bonos de bienvenida
+bono sin depósito
+bonos sin depósito
+apuesta combinada
+apuestas combinadas
+casino en vivo
+casino en directo
+crupier en vivo
+crupier en directo
+crupieres en vivo
+crupieres en directo
+
+# Inglés (equivalentes dos anteriores)
+wagering requirement
+wagering requirements
+free bet
+free bets
+odds boost
+odds boosts
+boosted odds
+free spin
+free spins
+welcome bonus
+welcome bonuses
+no deposit bonus
+no deposit bonuses
+live casino
+live dealer
+live dealers
+provably fair               # linguaxe do sector: sistema que di demostrar que a partida non está amañada

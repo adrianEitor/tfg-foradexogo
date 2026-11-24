@@ -1,0 +1,84 @@
+# VOCABULARIO DÉBIL
+#
+# Expresións do xogo que tamén aparecen ao informar sobre el (noticias,
+# estudos, normativa). Cada unha suma unha vez, menos que as fortes, e
+# entre todas teñen un máximo: falar de xogo non é ofrecer xogo.
+#
+# Criterio: expresións ligadas ao xogo, pero non xenéricas. Se unha
+# palabra aparece en calquera web, case todas as páxinas terían tema e
+# a análise non podería pararse antes. Por iso quedan fóra:
+#   - palabras xenéricas: juego, jugar, premio, ganar, sorteo, suerte, bote
+#   - palabras con usos figurados, que só entran en expresións compostas:
+#     apuesta, apostar («apuesta por la innovación»), bono («bono social»),
+#     cuota («cuota de autónomos»), bet, odds
+#   - expresións máis frecuentes fóra do xogo: depósito mínimo, primer
+#     depósito, cuota mínima, cashback, minimum deposit, deposit bonus
+#
+# Fontes:
+#   Lei 13/2011          Lei 13/2011, de regulación do xogo (art. 3: tipos
+#                        de xogo)
+#   RD 958/2020          Real Decreto 958/2020, que regula a publicidade do
+#                        xogo en liña (art. 13: condicións das promocións)
+#   linguaxe do sector   expresión que usan as webs de xogo pero que a
+#                        norma non recolle
+#
+# Formato: unha expresión por liña, en minúsculas, con cada variante na
+# súa liña. Non se inclúe unha expresión que xa contén outra da lista
+# («casino online» sobra, porque xa está «casino»): contaría dúas veces.
+
+# Tipos de xogo (Lei 13/2011, art. 3)
+apuesta deportiva
+apuestas deportivas
+apuesta hípica
+apuestas hípicas
+apostante
+apostantes
+lotería
+loterías
+póquer
+poker
+ruleta
+bingo
+
+# Linguaxe do sector, tamén usada na prensa
+casa de apuestas
+casas de apuestas
+apuestas online
+apuestas en línea
+apuestas en vivo
+apuestas en directo
+casino
+casinos
+tragaperras
+tragamonedas
+blackjack
+jackpot
+slots                      # en España úsase moito; «slot» en singular non (hardware, aeroportos)
+plinko                     # xogo de casino, pero tamén concurso de televisión
+cash out                   # pechar unha aposta antes de tempo; en inglés tamén é financeiro
+
+# Condicións que tamén saen nas noticias (RD 958/2020, art. 13)
+apuesta máxima
+cuenta de juego
+cuentas de juego
+
+# Loterías do Estado e da ONCE: tamén se bloquean porque son xogo
+euromillones
+la primitiva               # con artigo: «primitiva» soa ten outros usos
+bonoloto
+quiniela
+quinielas
+cupón de la once
+cuponazo
+eurojackpot
+
+# Inglés
+betting
+sportsbook
+bookmaker
+bookmakers
+slot machine
+slot machines
+roulette
+gambling
+lottery

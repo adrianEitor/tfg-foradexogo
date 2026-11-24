@@ -1,0 +1,37 @@
+# BOTÓNS DÉBILES
+#
+# Textos de botóns e ligazóns habituais nas webs de xogo, pero que
+# tamén teñen outros usos. Suman menos ca os fortes.
+#
+# Só se miran textos curtos de botóns e ligazóns, como nos fortes.
+#
+# Criterio: botóns do xogo con outros usos (depositar nun banco, xirar
+# unha imaxe, xogar a un videoxogo). Quedan fóra os xenéricos que están
+# en case calquera web: regístrate, únete, iniciar sesión, sign up,
+# join, play, demo, retirar.
+#
+# Fontes: linguaxe do sector (expresión que usan as webs de xogo pero
+# que a norma non recolle).
+#
+# Formato: como nos fortes.
+
+# Depositar: tamén en bancos e brokers
+depositar
+deposita
+deposit
+
+# Xirar: tamén en editores de imaxes e ruletas de descontos das tendas
+girar
+gira
+spin
+
+# Xogar: tamén en webs de videoxogos
+jugar
+juega
+modo demo
+play now
+free play
+play demo
+
+# Pechar unha aposta antes de tempo; en inglés tamén é financeiro
+cash out
