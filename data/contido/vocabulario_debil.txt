@@ -31,6 +31,7 @@
 # Tipos de xogo (Lei 13/2011, art. 3)
 apuesta deportiva
 apuestas deportivas
+1x2                        # resultado dun partido (1, X ou 2); tamén na Quiniela
 apuesta hípica
 apuestas hípicas
 apostante

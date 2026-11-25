@@ -1,9 +1,10 @@
-// Extracción do contido da páxina aberta: o texto e os botóns.
+// Extracción do contido da páxina aberta: o texto, os botóns e as cotas.
 //
 // Só le a páxina, non a cambia. Próbase a man en Chrome, porque
 // necesita unha páxina real (as probas de Vitest corren sen navegador).
 
 import { normalizar } from '@/analise/normalizar';   // os botóns cóntanse xa normalizados
+import { eCota } from '@/analise/cotas';             // recoñecer as cotas
 
 
 // Máximo de caracteres de texto que se len de cada páxina. Valor inicial
@@ -12,8 +13,7 @@ import { normalizar } from '@/analise/normalizar';   // os botóns cóntanse xa 
 const MAXIMO_CARACTERES = 10000;
 
 // Máximo de palabras para que un botón ou ligazón conte como botón.
-// Valor provisional: recolle botóns longos como «Regístrate y consigue
-// tu bono gratis» (6 palabras). Axustarase ao medir.
+// Valor provisional: axustarase ao medir.
 const MAXIMO_PALABRAS_BOTON = 6;
 
 // Elementos que contan como botón: botóns, ligazóns e os que a propia
@@ -24,26 +24,92 @@ const SELECTOR_BOTONS = 'button, a, input[type="submit"], input[type="button"], 
 const SELECTOR_TITULARES = 'h1, h2, h3, h4, h5, h6';
 
 
-// Devolve o texto visible da páxina, ata MAXIMO_CARACTERES.
-//
-// innerText dá o texto tal como se ve: sen código (script), sen estilos
-// (style) e sen o que está oculto (menús pechados, xanelas que non se
-// mostran). Lese só o visible porque o texto oculto pode encher o
-// máximo antes de chegar ao importante: nunha web de afiliados, os
-// menús ocultos ocupaban os primeiros caracteres e a oferta quedaba fóra.
-//
-// Limitación: non ve o texto de xogo escondido a propósito para os
-// buscadores.
-//
-// Ollo: por iso a tapa non poderá ocultar a páxina con display: none
-// nin visibility: hidden; se o fixese, innerText devolvería un texto
-// baleiro.
-export function extraerTexto(): string
+// Devolve os compartimentos (Shadow DOM) abertos da páxina, tamén os que
+// están dentro doutros. Algunhas webs constrúen partes da páxina así, e
+// o seu contido non aparece ao ler a páxina principal.
+export function buscarCompartimentos(): ShadowRoot[]
 {
-  const visible = document.body.innerText;
+  const atopados: ShadowRoot[] = [];
+  const pendentes: (Document | ShadowRoot)[] = [document];
+
+  // Revisar cada raíz pendente; cada compartimento novo tamén se revisa
+  while (pendentes.length > 0)
+  {
+    const raiz = pendentes.pop();
+
+    if (raiz === undefined)
+    {
+      break;
+    }
+
+    for (const elemento of raiz.querySelectorAll('*'))
+    {
+      // shadowRoot só existe nos elementos cun compartimento aberto
+      const compartimento = elemento.shadowRoot;
+
+      if (compartimento !== null)
+      {
+        atopados.push(compartimento);
+        pendentes.push(compartimento);
+      }
+    }
+  }
+
+  return atopados;
+}
+
+
+// Conta os elementos da páxina e dos seus compartimentos. Serve para
+// saber se chegou contido novo desde a última análise.
+export function contarElementos(compartimentos: ShadowRoot[]): number
+{
+  let total = document.getElementsByTagName('*').length;
+
+  for (const compartimento of compartimentos)
+  {
+    const dentro = compartimento.querySelectorAll('*').length;
+    total = total + dentro;
+  }
+
+  return total;
+}
+
+
+// Devolve o texto visible da páxina e dos seus compartimentos (Shadow
+// DOM), ata MAXIMO_CARACTERES. Só o visible, porque o texto oculto
+// (menús pechados) pode encher o máximo antes de chegar ao importante.
+//
+// Limitación: non ve o texto escondido para os buscadores.
+// Ollo: a tapa non poderá usar display: none nin visibility: hidden,
+// porque entón innerText devolvería un texto baleiro.
+export function extraerTexto(compartimentos: ShadowRoot[]): string
+{
+  // Primeiro, o texto visible da páxina principal
+  const anacos: string[] = [];
+  anacos.push(document.body.innerText);
+
+  // Despois, o de cada compartimento. Un compartimento non ten innerText
+  // propio: lese o de cada elemento que contén directamente
+  for (const compartimento of compartimentos)
+  {
+    for (const elemento of compartimento.children)
+    {
+      // Só os elementos que se pintan (os que teñen algún rectángulo):
+      // dun elemento oculto, innerText devolvería tamén o texto que non se ve
+      const sePinta = elemento.getClientRects().length > 0;
+
+      if (elemento instanceof HTMLElement && sePinta)
+      {
+        anacos.push(elemento.innerText);
+      }
+    }
+  }
+
+  // Xuntar cun salto de liña, para non pegar palabras de anacos distintos
+  const xunto = anacos.join('\n');
 
   // Cortar no máximo
-  const recortado = visible.slice(0, MAXIMO_CARACTERES);
+  const recortado = xunto.slice(0, MAXIMO_CARACTERES);
 
   return recortado;
 }
@@ -52,31 +118,41 @@ export function extraerTexto(): string
 // Devolve o texto dos botóns curtos, normalizado e separado por « | ».
 // A barra impide atopar unha expresión partida entre dous botóns, e
 // non pode confundirse cunha palabra: un texto normalizado non ten signos.
-export function extraerBotons(): string
+export function extraerBotons(compartimentos: ShadowRoot[]): string
 {
   const textos: string[] = [];
-  const elementos = document.querySelectorAll(SELECTOR_BOTONS);
 
-  for (const elemento of elementos)
+  // Buscar botóns na páxina principal e en cada compartimento
+  const raices: (Document | ShadowRoot)[] = [document];
+
+  for (const compartimento of compartimentos)
   {
-    // closest busca o elemento ou algún que o conteña: se hai un
-    // titular arredor, é unha noticia enlazada e non conta
-    const titular = elemento.closest(SELECTOR_TITULARES);
+    raices.push(compartimento);
+  }
 
-    if (titular !== null)
+  for (const raiz of raices)
+  {
+    for (const elemento of raiz.querySelectorAll(SELECTOR_BOTONS))
     {
-      continue;
-    }
+      // closest busca o elemento ou algún que o conteña: se hai un
+      // titular arredor, é unha noticia enlazada e non conta
+      const titular = elemento.closest(SELECTOR_TITULARES);
 
-    // Contar as palabras do texto xa normalizado (separadas por un espazo)
-    const texto = textoDoBoton(elemento);
-    const normalizado = normalizar(texto);
-    const palabras = normalizado.split(' ');
+      if (titular !== null)
+      {
+        continue;
+      }
 
-    // Gardar só os botóns con texto e sen pasar do máximo de palabras
-    if (normalizado !== '' && palabras.length <= MAXIMO_PALABRAS_BOTON)
-    {
-      textos.push(normalizado);
+      // Contar as palabras do texto xa normalizado (separadas por un espazo)
+      const texto = textoDoBoton(elemento);
+      const normalizado = normalizar(texto);
+      const palabras = normalizado.split(' ');
+
+      // Gardar só os botóns con texto e sen pasar do máximo de palabras
+      if (normalizado !== '' && palabras.length <= MAXIMO_PALABRAS_BOTON)
+      {
+        textos.push(normalizado);
+      }
     }
   }
 
@@ -111,4 +187,55 @@ function textoDoBoton(elemento: Element): string
   }
 
   return '';
+}
+
+
+// Conta os elementos da páxina cuxo texto enteiro é unha cota.
+// Le o texto tal cal, sen normalizar: a normalización convertería
+// «1.85» en «1 85». Conta tamén as cotas que non se ven nese
+// momento, como as doutras pestanas.
+export function contarCotas(compartimentos: ShadowRoot[]): number
+{
+  // Cotas da páxina principal e de cada compartimento
+  let cotas = contarCotasEn(document.body);
+
+  for (const compartimento of compartimentos)
+  {
+    cotas = cotas + contarCotasEn(compartimento);
+  }
+
+  return cotas;
+}
+
+
+// Conta as cotas dentro dunha parte da páxina (o corpo ou un
+// compartimento), percorrendo os seus anacos de texto en orde
+function contarCotasEn(raiz: Node): number
+{
+  let cotas = 0;
+
+  const percorrido = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  let nodo = percorrido.nextNode();
+
+  while (nodo !== null)
+  {
+    const texto = nodo.textContent;
+    const pai = nodo.parentElement;
+
+    // Conta se o anaco é unha cota e se é todo o texto do seu elemento:
+    // así un recadro «5.90» conta, pero «Cuota: 5.90» nun só elemento non
+    if (texto !== null && pai !== null && eCota(texto))
+    {
+      const textoDoPai = pai.textContent;
+
+      if (textoDoPai !== null && textoDoPai.trim() === texto.trim())
+      {
+        cotas = cotas + 1;
+      }
+    }
+
+    nodo = percorrido.nextNode();
+  }
+
+  return cotas;
 }
