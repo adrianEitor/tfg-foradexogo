@@ -4,13 +4,11 @@ import { describe, expect, it } from 'vitest';     // funcións para escribir pr
 import {                                           // funcións que se proban
   palabrasNoDominio,
   eDominioEspello,
-  parametrosDeAfiliado,
 } from '@/analise/url';
 
 
-// Listas pequenas para as probas: así non dependen dos ficheiros .txt
+// Lista pequena para as probas: así non dependen do ficheiro .txt
 const PALABRAS = ['casino', 'bet', 'poker', 'bingo'];
-const PARAMETROS = ['btag', 'stag', 'aff clickid'];
 
 
 // 1. Palabras no dominio
@@ -96,50 +94,6 @@ describe('eDominioEspello', () =>
       const resultado = eDominioEspello(caso.dominio, PALABRAS);
 
       expect(resultado).toBe(caso.esperado);
-    });
-  }
-});
-
-
-// 3. Parámetros de afiliado
-const CASOS_PARAMETROS =
-[
-  {
-    motivo: 'atopa o parámetro entre outros',
-    busca: '?stag=123&lang=es',
-    esperado: ['stag'],
-  },
-  {
-    motivo: 'compara os nomes normalizados',
-    busca: '?aff_clickId=abc',
-    esperado: ['aff clickid'],
-  },
-  {
-    motivo: 'non importan as maiúsculas',
-    busca: '?BTAG=1',
-    esperado: ['btag'],
-  },
-  {
-    motivo: 'un parámetro normal non conta',
-    busca: '?q=noticias',
-    esperado: [],
-  },
-  {
-    motivo: 'unha URL sen parámetros non ten ningún',
-    busca: '',
-    esperado: [],
-  },
-];
-
-describe('parametrosDeAfiliado', () =>
-{
-  for (const caso of CASOS_PARAMETROS)
-  {
-    it(caso.motivo, () =>
-    {
-      const resultado = parametrosDeAfiliado(caso.busca, PARAMETROS);
-
-      expect(resultado).toEqual(caso.esperado);
     });
   }
 });

@@ -1,9 +1,7 @@
-// Señais da URL da páxina: o nome da web e os parámetros que leva.
+// Señais da URL da páxina, mirando o nome da web. Só din o que é a web
+// (tema): o que permite facer (funcionalidade) só o di o contido.
 //
-// Reciben o dominio ou os parámetros como texto, para poder probalas
-// sen navegador.
-
-import { normalizar } from '@/analise/normalizar';   // mesma forma ca as listas
+// Reciben o dominio como texto, para poder probalas sen navegador.
 
 
 // Forma dunha parte do dominio que remata en cifras despois dunha
@@ -74,33 +72,4 @@ export function eDominioEspello(dominio: string, palabras: string[]): boolean
   }
 
   return false;
-}
-
-
-// Devolve os parámetros de afiliado da lista que leva a URL. Os nomes
-// compáranse normalizados, coma as listas: «aff_clickId» → «aff clickid».
-export function parametrosDeAfiliado(busca: string, parametros: string[]): string[]
-{
-  // URLSearchParams le a parte da URL que vai despois de «?»
-  const lidos = new URLSearchParams(busca);
-  const nomes: string[] = [];
-
-  for (const nome of lidos.keys())
-  {
-    const normalizado = normalizar(nome);
-    nomes.push(normalizado);
-  }
-
-  // Quedarse cos que están na lista
-  const atopados: string[] = [];
-
-  for (const parametro of parametros)
-  {
-    if (nomes.includes(parametro))
-    {
-      atopados.push(parametro);
-    }
-  }
-
-  return atopados;
 }

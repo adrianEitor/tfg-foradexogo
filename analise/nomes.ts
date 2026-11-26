@@ -1,5 +1,5 @@
-// Parte en palabras os nomes internos das pezas da páxina (atributos
-// class e id), para buscalos coma o resto das listas.
+// Parte en palabras os nomes internos dos elementos da páxina (atributos
+// class e id), para buscar neles coma no resto das listas.
 
 import { normalizar } from '@/analise/normalizar';   // mesma forma ca as listas
 

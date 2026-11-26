@@ -16,12 +16,10 @@ import {                                                                 // list
   BOTONS_DEBILES,
   NOMES_INTERNOS,
   PALABRAS_DOMINIO,
-  PARAMETROS_AFILIADO,
 } from '@/analise/listas';
 import {                                                                 // señais da URL
   palabrasNoDominio,
   eDominioEspello,
-  parametrosDeAfiliado,
 } from '@/analise/url';
 import {                                                                 // lectura da páxina
   buscarCompartimentos,
@@ -39,7 +37,9 @@ import {                                                                 // lect
 // (https://web.dev/articles/lcp).
 const REPASOS_MS = [2500, 6000];
 
-// Número de elementos da páxina na última análise
+// Número de elementos que tiña a páxina na última análise. Os repasos
+// compárano co actual: se é igual, non chegou nada novo e non se volve
+// analizar.
 let elementosAnalizados = 0;
 
 
@@ -122,12 +122,10 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
   // canto tarda a análise
   const inicio = performance.now();
 
-  // 1. Mirar a URL: palabras do sector no dominio (tema), dominio
-  //    espello e parámetros de afiliado (funcionalidade)
+  // 1. Mirar o nome da web: palabras do sector e dominio espello (tema)
   const dominio = location.hostname;
   const palabrasDominio = palabrasNoDominio(dominio, PALABRAS_DOMINIO);
   const dominioEspello = eDominioEspello(dominio, PALABRAS_DOMINIO);
-  const parametrosAfiliado = parametrosDeAfiliado(location.search, PARAMETROS_AFILIADO);
 
   // 2. Ler a páxina e os seus compartimentos (Shadow DOM). O texto
   //    normalízase aquí; os botóns e os nomes internos xa veñen así.
@@ -160,7 +158,6 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
     // join xunta os elementos dunha lista nun só texto, separados por comas
     console.log('Palabras no dominio:', palabrasDominio.join(', '));
     console.log('Dominio espello:', dominioEspello);
-    console.log('Parámetros de afiliado:', parametrosAfiliado.join(', '));
     console.log('Vocabulario forte:', vocabularioForte.join(', '));
     console.log('Vocabulario débil:', vocabularioDebil.join(', '));
     console.log('Botóns fortes:', botonsFortes.join(', '));
@@ -178,7 +175,6 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
       pasada: pasada,
       palabrasDominio: palabrasDominio,
       dominioEspello: dominioEspello,
-      parametrosAfiliado: parametrosAfiliado,
       vocabularioForte: vocabularioForte,
       vocabularioDebil: vocabularioDebil,
       botonsFortes: botonsFortes,

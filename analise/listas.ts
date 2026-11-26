@@ -8,6 +8,14 @@
 //
 // Os ficheiros impórtanse con ?raw: o seu texto queda dentro da
 // extensión ao compilala, así que non hai que lelos mentres se navega.
+//
+// Varias listas sepáranse en fortes e débiles, co mesmo significado en
+// todas (vocabulario, botóns, dominio):
+//   - forte: case só aparece nas webs que ofrecen xogo
+//   - débil: tamén aparece noutras webs (noticias sobre o xogo, bancos,
+//     tendas...), así que suma menos
+// O eixe (tema ou funcionalidade) di que se mira; a forza, canto se pode
+// fiar dunha señal.
 
 import { normalizar } from '@/analise/normalizar';                              // mesma forma ca o texto das páxinas
 import textoVocabularioForte from '@/data/contido/vocabulario_forte.txt?raw';   // texto dos ficheiros, tal cal
@@ -16,7 +24,6 @@ import textoBotonsFortes from '@/data/contido/botons_fortes.txt?raw';
 import textoBotonsDebiles from '@/data/contido/botons_debiles.txt?raw';
 import textoNomesInternos from '@/data/contido/nomes_internos.txt?raw';
 import textoPalabrasDominio from '@/data/contido/palabras_dominio.txt?raw';
-import textoParametrosAfiliado from '@/data/contido/parametros_afiliado.txt?raw';
 
 
 // Devolve as expresións dunha lista, sen comentarios nin liñas
@@ -60,4 +67,3 @@ export const BOTONS_FORTES = lerLista(textoBotonsFortes);
 export const BOTONS_DEBILES = lerLista(textoBotonsDebiles);
 export const NOMES_INTERNOS = lerLista(textoNomesInternos);
 export const PALABRAS_DOMINIO = lerLista(textoPalabrasDominio);
-export const PARAMETROS_AFILIADO = lerLista(textoParametrosAfiliado);
