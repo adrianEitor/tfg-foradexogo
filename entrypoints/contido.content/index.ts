@@ -34,8 +34,10 @@ import {                                                                 // lect
 // Momentos dos repasos, en milisegundos despois da primeira análise.
 // Referencia: Google considera boa unha páxina que mostra o seu
 // contido principal en 2,5 s e mala se tarda máis de 4 s
-// (https://web.dev/articles/lcp).
-const REPASOS_MS = [2500, 6000];
+// (https://web.dev/articles/lcp). O último repaso é para as webs que
+// cargan bloques enteiros moito despois (cotas en directo): nas probas
+// chegaron entre 12 e 17 s despois de empezar a abrir a páxina.
+const REPASOS_MS = [2500, 6000, 20000];
 
 // Número de elementos que tiña a páxina na última análise. Os repasos
 // compárano co actual: se é igual, non chegou nada novo e non se volve
