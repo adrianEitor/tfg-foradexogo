@@ -26,6 +26,15 @@ const SELECTOR_BOTONS = 'button, a, input[type="submit"], input[type="button"], 
 const SELECTOR_TITULARES = 'h1, h2, h3, h4, h5, h6';
 
 
+// Recontos de cotas: todas, e as que están nun elemento no que se fai
+// clic (poñer unha aposta)
+interface RecontoCotas
+{
+  total: number;
+  conClic: number;
+}
+
+
 // Devolve os compartimentos (Shadow DOM) abertos da páxina, tamén os que
 // están dentro doutros. Algunhas webs constrúen partes da páxina así, e
 // o seu contido non aparece ao ler a páxina principal.
@@ -207,25 +216,29 @@ function textoDoBoton(elemento: Element): string
 // cal, sen normalizar: a normalización convertería «1.85» en «1 85».
 // Conta tamén as cotas que non se ven nese momento, como as doutras
 // pestanas.
-export function contarCotas(compartimentos: ShadowRoot[]): number
+export function contarCotas(compartimentos: ShadowRoot[]): RecontoCotas
 {
-  // Cotas da páxina principal e de cada compartimento
-  let cotas = contarCotasEn(document.body);
+  // Cotas da páxina principal
+  const reconto = contarCotasEn(document.body);
 
+  // Sumarlle as de cada compartimento
   for (const compartimento of compartimentos)
   {
-    cotas = cotas + contarCotasEn(compartimento);
+    const dentro = contarCotasEn(compartimento);
+
+    reconto.total = reconto.total + dentro.total;
+    reconto.conClic = reconto.conClic + dentro.conClic;
   }
 
-  return cotas;
+  return reconto;
 }
 
 
 // Conta as cotas dentro dunha parte da páxina (o corpo ou un
 // compartimento), percorrendo os seus anacos de texto en orde
-function contarCotasEn(raiz: Node): number
+function contarCotasEn(raiz: Node): RecontoCotas
 {
-  let cotas = 0;
+  const reconto: RecontoCotas = { total: 0, conClic: 0 };
 
   const percorrido = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
   let nodo = percorrido.nextNode();
@@ -242,14 +255,40 @@ function contarCotasEn(raiz: Node): number
 
       if (textoDoPai !== null && contaComoCota(texto, textoDoPai))
       {
-        cotas = cotas + 1;
+        reconto.total = reconto.total + 1;
+
+        // Ademais, ver se a cota está nun sitio no que se fai clic
+        if (seFaiClic(pai))
+        {
+          reconto.conClic = reconto.conClic + 1;
+        }
       }
     }
 
     nodo = percorrido.nextNode();
   }
 
-  return cotas;
+  return reconto;
+}
+
+
+// Di se nun elemento se fai clic: está dentro dun botón ou dunha ligazón,
+// ou a web mostra a man ao pasar o rato por riba. Moitas casas de
+// apostas usan elementos normais (div) que responden ao clic, e iso non
+// se pode ver desde a extensión; o cursor si.
+function seFaiClic(elemento: Element): boolean
+{
+  // closest busca o elemento ou algún que o conteña
+  if (elemento.closest(SELECTOR_BOTONS) !== null)
+  {
+    return true;
+  }
+
+  // getComputedStyle dá o estilo final do elemento. O cursor herdase
+  // dos elementos que o conteñen.
+  const estilo = getComputedStyle(elemento);
+
+  return estilo.cursor === 'pointer';
 }
 
 

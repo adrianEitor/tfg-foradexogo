@@ -162,7 +162,7 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
     console.log('Vocabulario débil:', vocabularioDebil.join(', '));
     console.log('Botóns fortes:', botonsFortes.join(', '));
     console.log('Botóns débiles:', botonsDebiles.join(', '));
-    console.log('Cotas:', cotas);
+    console.log(`Cotas: ${cotas.total} (con clic: ${cotas.conClic})`);
     console.log('Nomes internos:', nomesInternos.join(', '));
     console.log(`Texto lido: ${textoOrixinal.length} caracteres · Tempo: ${duracion.toFixed(1)} ms`);
     console.groupEnd();
@@ -179,7 +179,8 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
       vocabularioDebil: vocabularioDebil,
       botonsFortes: botonsFortes,
       botonsDebiles: botonsDebiles,
-      cotas: cotas,
+      cotas: cotas.total,
+      cotasConClic: cotas.conClic,
       nomesInternos: nomesInternos,
       caracteres: textoOrixinal.length,
       milisegundos: Math.round(duracion),
