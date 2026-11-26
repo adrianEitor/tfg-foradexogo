@@ -25,9 +25,9 @@ const CASOS_PALABRAS =
     esperado: ['casino', 'poker'],
   },
   {
-    motivo: 'a terminación non conta',
+    motivo: 'tamén conta a terminación (só suma tema débil)',
     dominio: 'peliculas.bingo',
-    esperado: [],
+    esperado: ['bingo'],
   },
   {
     motivo: 'unha web normal non ten ningunha',

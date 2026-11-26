@@ -24,19 +24,18 @@ function partesSenTerminacion(dominio: string): string[]
 
 
 // Devolve as palabras da lista que aparecen dentro do dominio, tamén
-// pegadas a outras palabras
+// pegadas a outras palabras e na terminación («exemplo.casino»)
 export function palabrasNoDominio(dominio: string, palabras: string[]): string[]
 {
-  // Xuntar as partes co punto, para non atopar palabras partidas entre
-  // dúas partes
-  const partes = partesSenTerminacion(dominio);
-  const senTerminacion = partes.join('.');
+  // Os puntos quedan no texto: así non se atopan palabras partidas
+  // entre dúas partes do dominio
+  const minusculas = dominio.toLowerCase();
 
   const atopadas: string[] = [];
 
   for (const palabra of palabras)
   {
-    if (senTerminacion.includes(palabra))
+    if (minusculas.includes(palabra))
     {
       atopadas.push(palabra);
     }
