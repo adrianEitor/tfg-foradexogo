@@ -9,13 +9,8 @@
 // Os ficheiros impórtanse con ?raw: o seu texto queda dentro da
 // extensión ao compilala, así que non hai que lelos mentres se navega.
 //
-// Varias listas sepáranse en fortes e débiles, co mesmo significado en
-// todas (vocabulario, botóns, dominio):
-//   - forte: case só aparece nas webs que ofrecen xogo
-//   - débil: tamén aparece noutras webs (noticias sobre o xogo, bancos,
-//     tendas...), así que suma menos
-// O eixe (tema ou funcionalidade) di que se mira; a forza, canto se pode
-// fiar dunha señal.
+// Varias listas sepáranse en fortes e débiles. Que significa cada cousa
+// e canto suma explícase en analise/puntuacion.ts.
 
 import { normalizar } from '@/analise/normalizar';                              // mesma forma ca o texto das páxinas
 import textoVocabularioForte from '@/data/contido/vocabulario_forte.txt?raw';   // texto dos ficheiros, tal cal

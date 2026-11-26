@@ -1,5 +1,5 @@
-// Extracción do contido da páxina aberta: o texto, os botóns, as cotas
-// e os nomes internos.
+// Extracción do contido da páxina aberta: o texto, os botóns, as cotas,
+// os nomes internos e os datos para buscadores.
 //
 // Só le a páxina, non a cambia. Próbase a man en Chrome, porque
 // necesita unha páxina real (as probas de Vitest corren sen navegador).
@@ -289,6 +289,26 @@ function seFaiClic(elemento: Element): boolean
   const estilo = getComputedStyle(elemento);
 
   return estilo.cursor === 'pointer';
+}
+
+
+// Devolve o texto dos bloques de datos para buscadores (JSON-LD) da
+// páxina principal
+export function extraerDatosBuscadores(): string[]
+{
+  const bloques: string[] = [];
+
+  for (const script of document.querySelectorAll('script[type="application/ld+json"]'))
+  {
+    const texto = script.textContent;
+
+    if (texto !== null)
+    {
+      bloques.push(texto);
+    }
+  }
+
+  return bloques;
 }
 
 

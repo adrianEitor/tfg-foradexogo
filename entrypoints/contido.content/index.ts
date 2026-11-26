@@ -2,9 +2,10 @@
 //
 // Por agora só observa: cando a páxina remata de cargar, e cada vez que
 // cambia de páxina sen recargar, mira a URL e le o texto, os botóns, as
-// cotas e os nomes internos, busca neles as expresións das listas e, en
-// modo desenvolvemento, mostra na consola o que atopou. A puntuación, a
-// tapa e o bloqueo engadiranse despois sobre esta mesma base.
+// cotas, os nomes internos e os datos para buscadores, busca neles as
+// expresións das listas, puntúa a páxina e, en modo desenvolvemento,
+// mostra na consola o resultado. A tapa e o bloqueo engadiranse despois
+// sobre esta mesma base.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';   // declara o script para WXT
 import { normalizar } from '@/analise/normalizar';                       // mesma forma ca as listas
@@ -17,10 +18,12 @@ import {                                                                 // list
   NOMES_INTERNOS,
   PALABRAS_DOMINIO,
 } from '@/analise/listas';
-import {                                                                 // señais da URL
+import {                                                                 // sinais da URL
   palabrasNoDominio,
   eDominioEspello,
 } from '@/analise/url';
+import { eNoticia } from '@/analise/noticia';                           // páxinas que se declaran noticia
+import { puntuar } from '@/analise/puntuacion';                         // decisión final
 import {                                                                 // lectura da páxina
   buscarCompartimentos,
   contarElementos,
@@ -28,6 +31,7 @@ import {                                                                 // lect
   extraerBotons,
   contarCotas,
   extraerNomes,
+  extraerDatosBuscadores,
 } from './extraccion';
 
 
@@ -149,9 +153,27 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
   //    non o texto normalizado
   const cotas = contarCotas(compartimentos);
 
+  // 5. Ver se a páxina se declara noticia: restará na puntuación
+  const bloquesDatos = extraerDatosBuscadores();
+  const noticia = eNoticia(bloquesDatos);
+
+  // 6. Puntuar e decidir. Por agora só se mostra: o bloqueo chegará despois.
+  const puntuacion = puntuar(
+  {
+    palabrasDominio: palabrasDominio,
+    dominioEspello: dominioEspello,
+    vocabularioForte: vocabularioForte,
+    vocabularioDebil: vocabularioDebil,
+    botonsFortes: botonsFortes,
+    botonsDebiles: botonsDebiles,
+    nomesInternos: nomesInternos,
+    cotasConClic: cotas.conClic,
+    noticia: noticia,
+  });
+
   const duracion = performance.now() - inicio;
 
-  // 5. Mostrar o resultado só en modo desenvolvemento (npm run build:dev).
+  // 7. Mostrar o resultado só en modo desenvolvemento (npm run build:dev).
   //    Na versión final, Vite cambia import.meta.env.DEV por false e
   //    elimina este bloque enteiro.
   if (import.meta.env.DEV)
@@ -166,6 +188,8 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
     console.log('Botóns débiles:', botonsDebiles.join(', '));
     console.log(`Cotas: ${cotas.total} (con clic: ${cotas.conClic})`);
     console.log('Nomes internos:', nomesInternos.join(', '));
+    console.log('Noticia:', noticia);
+    console.log(`Puntos: tema ${puntuacion.tema}, funcionalidade ${puntuacion.funcionalidade} → bloquear: ${puntuacion.bloquear}`);
     console.log(`Texto lido: ${textoOrixinal.length} caracteres · Tempo: ${duracion.toFixed(1)} ms`);
     console.groupEnd();
 
@@ -184,6 +208,10 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
       cotas: cotas.total,
       cotasConClic: cotas.conClic,
       nomesInternos: nomesInternos,
+      noticia: noticia,
+      tema: puntuacion.tema,
+      funcionalidade: puntuacion.funcionalidade,
+      bloquear: puntuacion.bloquear,
       caracteres: textoOrixinal.length,
       milisegundos: Math.round(duracion),
     };

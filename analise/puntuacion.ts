@@ -1,0 +1,106 @@
+// Puntuación da análise do contido: decide se unha páxina se bloquea.
+//
+// As sinais miran dúas cousas:
+//   - tema: se a web trata de xogo (vocabulario, nome da web)
+//   - funcionalidade: se a web permite xogar (botóns, cotas, nomes internos)
+//
+// Cada sinal é forte ou débil:
+//   - forte: case só aparece nas webs que ofrecen xogo
+//   - débil: tamén aparece noutras webs (noticias, bancos, tendas...)
+//
+// O tema e a funcionalidade reciben 2 puntos se teñen algunha sinal
+// forte, 1 se só teñen débiles e 0 se non teñen ningunha. Varias sinais
+// débiles valen o mesmo ca unha: falar moito de xogo non é ofrecer xogo.
+//
+// A páxina bloquéase se o tema e a funcionalidade teñen algún punto e
+// entre os dous chegan ao límite. Ningunha sinal bloquea soa.
+
+
+// Puntos de cada nivel
+const PUNTOS_FORTE = 2;
+const PUNTOS_DEBIL = 1;
+
+// Puntos que teñen que sumar o tema e a funcionalidade para bloquear.
+// Con 3 abonda con que un sexa forte e o outro débil. Cambialo cambia a
+// agresividade: con 2 bloquearía débil + débil; con 4, só forte + forte.
+const LIMITE = 3;
+
+// Cotas nas que se fai clic que fan falta para que conten. Menos poden
+// ser outros números: a velocidade dun reprodutor de vídeo («1.25») ou
+// uns poucos datos dunha web de banca.
+const MINIMO_COTAS = 5;
+
+
+// Sinais atopadas na páxina
+export interface Sinais
+{
+  palabrasDominio: string[];
+  dominioEspello: boolean;
+  vocabularioForte: string[];
+  vocabularioDebil: string[];
+  botonsFortes: string[];
+  botonsDebiles: string[];
+  nomesInternos: string[];
+  cotasConClic: number;
+  noticia: boolean;
+}
+
+// Puntos do tema e da funcionalidade, e decisión
+export interface Puntuacion
+{
+  tema: number;
+  funcionalidade: number;
+  bloquear: boolean;
+}
+
+
+// Devolve os puntos segundo as sinais atopadas
+function puntosDasSinais(algunhaForte: boolean, algunhaDebil: boolean): number
+{
+  if (algunhaForte)
+  {
+    return PUNTOS_FORTE;
+  }
+
+  if (algunhaDebil)
+  {
+    return PUNTOS_DEBIL;
+  }
+
+  return 0;
+}
+
+
+// Puntúa a páxina e decide se se bloquea
+export function puntuar(sinais: Sinais): Puntuacion
+{
+  // 1. Tema: o vocabulario e o nome da web
+  const temaForte = sinais.vocabularioForte.length > 0 || sinais.dominioEspello;
+  const temaDebil = sinais.vocabularioDebil.length > 0 || sinais.palabrasDominio.length > 0;
+  const tema = puntosDasSinais(temaForte, temaDebil);
+
+  // 2. Funcionalidade: os botóns, as cotas e os nomes internos
+  const funcionalidadeForte = sinais.botonsFortes.length > 0 || sinais.cotasConClic >= MINIMO_COTAS;
+  const funcionalidadeDebil = sinais.botonsDebiles.length > 0 || sinais.nomesInternos.length > 0;
+  let funcionalidade = puntosDasSinais(funcionalidadeForte, funcionalidadeDebil);
+
+  // 3. Nunha noticia, o que parece funcionalidade adoita ser publicidade
+  //    (un recadro de cotas, un botón «Apostar»): baixa un punto. Baixa a
+  //    funcionalidade e non o tema para que unha web de xogo que se
+  //    declare noticia siga bloqueándose se ten cotas ou botóns fortes.
+  if (sinais.noticia && funcionalidade > 0)
+  {
+    funcionalidade = funcionalidade - 1;
+  }
+
+  // 4. Decidir: os dous con algún punto e a suma no límite
+  const ambosConPuntos = tema > 0 && funcionalidade > 0;
+  const suma = tema + funcionalidade;
+  const bloquear = ambosConPuntos && suma >= LIMITE;
+
+  return {
+    tema: tema,
+    funcionalidade: funcionalidade,
+    bloquear: bloquear,
+  };
+}

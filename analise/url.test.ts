@@ -1,4 +1,4 @@
-// Probas das señais da URL. Execútanse con: npm test
+// Probas das sinais da URL. Execútanse con: npm test
 
 import { describe, expect, it } from 'vitest';     // funcións para escribir probas
 import {                                           // funcións que se proban

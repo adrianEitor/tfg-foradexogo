@@ -1,4 +1,4 @@
-// Señais da URL da páxina, mirando o nome da web. Só din o que é a web
+// Sinais da URL da páxina, mirando o nome da web. Só din o que é a web
 // (tema): o que permite facer (funcionalidade) só o di o contido.
 //
 // Reciben o dominio como texto, para poder probalas sen navegador.

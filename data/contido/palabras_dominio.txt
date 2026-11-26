@@ -3,7 +3,7 @@
 # Palabras do sector que se buscan dentro do nome da web, tamén
 # pegadas a outras («exemplocasino» contén «casino»).
 #
-# Úsanse en dúas señais de tema (a web é de xogo):
+# Úsanse en dúas sinais de tema (a web é de xogo):
 #   - Palabra no dominio: débil, porque hai coincidencias falsas.
 #   - Dominio espello: forte. A palabra vai nunha parte do nome que
 #     remata en cifras («exemplocasino2»), como as copias que abren as
