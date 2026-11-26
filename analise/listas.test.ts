@@ -7,6 +7,7 @@ import {                                               // función e listas que 
   VOCABULARIO_DEBIL,
   BOTONS_FORTES,
   BOTONS_DEBILES,
+  NOMES_INTERNOS,
 } from '@/analise/listas';
 
 
@@ -47,6 +48,7 @@ const LISTAS =
   { nome: 'vocabulario_debil', expresions: VOCABULARIO_DEBIL },
   { nome: 'botons_fortes', expresions: BOTONS_FORTES },
   { nome: 'botons_debiles', expresions: BOTONS_DEBILES },
+  { nome: 'nomes_internos', expresions: NOMES_INTERNOS },
 ];
 
 for (const lista of LISTAS)

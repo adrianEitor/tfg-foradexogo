@@ -1,7 +1,7 @@
-// Probas de eCota(). Execútanse con: npm test
+// Probas de eCota() e contaComoCota(). Execútanse con: npm test
 
-import { describe, expect, it } from 'vitest';     // funcións para escribir probas
-import { eCota } from '@/analise/cotas';           // función que se proba
+import { describe, expect, it } from 'vitest';               // funcións para escribir probas
+import { eCota, contaComoCota } from '@/analise/cotas';      // funcións que se proban
 
 
 // Cada caso: o texto, se debe recoñecerse como cota e por que
@@ -98,6 +98,64 @@ describe('eCota', () =>
     it(caso.motivo, () =>
     {
       const resultado = eCota(caso.texto);
+
+      expect(resultado).toBe(caso.esperado);
+    });
+  }
+});
+
+
+// Cada caso: o anaco de texto, o texto enteiro do seu elemento, se debe
+// contar como cota e por que
+const CASOS_ELEMENTO =
+[
+  {
+    motivo: 'a cota soa no seu elemento conta',
+    texto: '1.85',
+    elemento: '1.85',
+    esperado: true,
+  },
+  {
+    motivo: 'a cota coa etiqueta 1 nun recadro conta',
+    texto: '2.85',
+    elemento: '12.85',
+    esperado: true,
+  },
+  {
+    motivo: 'a etiqueta X conta en maiúscula',
+    texto: '3.40',
+    elemento: 'X3.40',
+    esperado: true,
+  },
+  {
+    motivo: 'unha porcentaxe co símbolo noutro anaco non conta',
+    texto: '106.27',
+    elemento: '106.27%',
+    esperado: false,
+  },
+  {
+    motivo: 'un importe co símbolo do euro noutro anaco non conta',
+    texto: '8.45',
+    elemento: '€ 8.45',
+    esperado: false,
+  },
+  {
+    motivo: 'a palabra «cuota» non serve de etiqueta: tamén é o prezo dun ximnasio ou dun carné de socio',
+    texto: '5.90',
+    elemento: 'Cuota: 5.90',
+    esperado: false,
+  },
+];
+
+
+// Unha proba por caso, coma nas anteriores
+describe('contaComoCota', () =>
+{
+  for (const caso of CASOS_ELEMENTO)
+  {
+    it(caso.motivo, () =>
+    {
+      const resultado = contaComoCota(caso.texto, caso.elemento);
 
       expect(resultado).toBe(caso.esperado);
     });

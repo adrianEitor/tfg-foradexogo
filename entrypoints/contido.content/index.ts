@@ -1,8 +1,8 @@
 // Análise do contido das páxinas (nivel 2).
 //
-// Por agora só observa: cando a páxina remata de cargar, le o texto e
-// os botóns, busca neles as expresións das listas e, en modo
-// desenvolvemento, mostra na consola o que atopou. A puntuación, a tapa
+// Por agora só observa: cando a páxina remata de cargar, le o texto, os
+// botóns, as cotas e os nomes internos, busca neles as expresións das
+// listas e, en modo desenvolvemento, mostra na consola o que atopou. A puntuación, a tapa
 // e o bloqueo engadiranse despois sobre esta mesma base.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';   // declara o script para WXT
@@ -13,6 +13,7 @@ import {                                                                 // list
   VOCABULARIO_DEBIL,
   BOTONS_FORTES,
   BOTONS_DEBILES,
+  NOMES_INTERNOS,
 } from '@/analise/listas';
 import {                                                                 // lectura da páxina
   buscarCompartimentos,
@@ -20,6 +21,7 @@ import {                                                                 // lect
   extraerTexto,
   extraerBotons,
   contarCotas,
+  extraerNomes,
 } from './extraccion';
 
 
@@ -113,17 +115,20 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
   const inicio = performance.now();
 
   // 1. Ler a páxina e os seus compartimentos (Shadow DOM). O texto
-  //    normalízase aquí; os botóns xa veñen así.
+  //    normalízase aquí; os botóns e os nomes internos xa veñen así.
   const textoOrixinal = extraerTexto(compartimentos);
   const texto = normalizar(textoOrixinal);
   const botons = extraerBotons(compartimentos);
+  const nomes = extraerNomes(compartimentos);
 
   // 2. Buscar cada lista no seu sitio: o vocabulario no texto (tema),
-  //    os botóns só nos botóns (funcionalidade)
+  //    os botóns só nos botóns e os nomes internos só nos nomes
+  //    (funcionalidade)
   const vocabularioForte = buscarExpresions(texto, VOCABULARIO_FORTE);
   const vocabularioDebil = buscarExpresions(texto, VOCABULARIO_DEBIL);
   const botonsFortes = buscarExpresions(botons, BOTONS_FORTES);
   const botonsDebiles = buscarExpresions(botons, BOTONS_DEBILES);
+  const nomesInternos = buscarExpresions(nomes, NOMES_INTERNOS);
 
   // 3. Contar as cotas (funcionalidade): mírase o código da páxina,
   //    non o texto normalizado
@@ -143,6 +148,7 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
     console.log('Botóns fortes:', botonsFortes.join(', '));
     console.log('Botóns débiles:', botonsDebiles.join(', '));
     console.log('Cotas:', cotas);
+    console.log('Nomes internos:', nomesInternos.join(', '));
     console.log(`Texto lido: ${textoOrixinal.length} caracteres · Tempo: ${duracion.toFixed(1)} ms`);
     console.groupEnd();
 
@@ -157,6 +163,7 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
       botonsFortes: botonsFortes,
       botonsDebiles: botonsDebiles,
       cotas: cotas,
+      nomesInternos: nomesInternos,
       caracteres: textoOrixinal.length,
       milisegundos: Math.round(duracion),
     };

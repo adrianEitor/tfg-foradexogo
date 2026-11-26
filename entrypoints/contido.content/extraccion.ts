@@ -1,10 +1,12 @@
-// Extracción do contido da páxina aberta: o texto, os botóns e as cotas.
+// Extracción do contido da páxina aberta: o texto, os botóns, as cotas
+// e os nomes internos.
 //
 // Só le a páxina, non a cambia. Próbase a man en Chrome, porque
 // necesita unha páxina real (as probas de Vitest corren sen navegador).
 
 import { normalizar } from '@/analise/normalizar';   // os botóns cóntanse xa normalizados
-import { eCota } from '@/analise/cotas';             // recoñecer as cotas
+import { contaComoCota } from '@/analise/cotas';     // recoñecer as cotas
+import { partirNome } from '@/analise/nomes';        // partir os nomes internos en palabras
 
 
 // Máximo de caracteres de texto que se len de cada páxina. Valor inicial
@@ -56,6 +58,21 @@ export function buscarCompartimentos(): ShadowRoot[]
   }
 
   return atopados;
+}
+
+
+// Devolve a páxina principal e os seus compartimentos, para buscar
+// elementos en todos eles
+function raicesDaPaxina(compartimentos: ShadowRoot[]): (Document | ShadowRoot)[]
+{
+  const raices: (Document | ShadowRoot)[] = [document];
+
+  for (const compartimento of compartimentos)
+  {
+    raices.push(compartimento);
+  }
+
+  return raices;
 }
 
 
@@ -123,12 +140,7 @@ export function extraerBotons(compartimentos: ShadowRoot[]): string
   const textos: string[] = [];
 
   // Buscar botóns na páxina principal e en cada compartimento
-  const raices: (Document | ShadowRoot)[] = [document];
-
-  for (const compartimento of compartimentos)
-  {
-    raices.push(compartimento);
-  }
+  const raices = raicesDaPaxina(compartimentos);
 
   for (const raiz of raices)
   {
@@ -190,10 +202,11 @@ function textoDoBoton(elemento: Element): string
 }
 
 
-// Conta os elementos da páxina cuxo texto enteiro é unha cota.
-// Le o texto tal cal, sen normalizar: a normalización convertería
-// «1.85» en «1 85». Conta tamén as cotas que non se ven nese
-// momento, como as doutras pestanas.
+// Conta os anacos de texto da páxina que son unha cota, sós no seu
+// elemento ou cunha etiqueta de resultado (1, X, 2). Le o texto tal
+// cal, sen normalizar: a normalización convertería «1.85» en «1 85».
+// Conta tamén as cotas que non se ven nese momento, como as doutras
+// pestanas.
 export function contarCotas(compartimentos: ShadowRoot[]): number
 {
   // Cotas da páxina principal e de cada compartimento
@@ -222,13 +235,12 @@ function contarCotasEn(raiz: Node): number
     const texto = nodo.textContent;
     const pai = nodo.parentElement;
 
-    // Conta se o anaco é unha cota e se é todo o texto do seu elemento:
-    // así un recadro «5.90» conta, pero «Cuota: 5.90» nun só elemento non
-    if (texto !== null && pai !== null && eCota(texto))
+    // Comparar o anaco co texto enteiro do seu elemento
+    if (texto !== null && pai !== null)
     {
       const textoDoPai = pai.textContent;
 
-      if (textoDoPai !== null && textoDoPai.trim() === texto.trim())
+      if (textoDoPai !== null && contaComoCota(texto, textoDoPai))
       {
         cotas = cotas + 1;
       }
@@ -238,4 +250,40 @@ function contarCotasEn(raiz: Node): number
   }
 
   return cotas;
+}
+
+
+// Devolve as palabras dos nomes internos (class e id) dos elementos da
+// páxina e dos seus compartimentos, separadas por « | » coma nos
+// botóns. Inclúe os elementos ocultos.
+export function extraerNomes(compartimentos: ShadowRoot[]): string
+{
+  const nomes: string[] = [];
+  const raices = raicesDaPaxina(compartimentos);
+
+  for (const raiz of raices)
+  {
+    // Só os elementos que teñen algún dos dous atributos
+    for (const elemento of raiz.querySelectorAll('[class], [id]'))
+    {
+      // getAttribute devolve null se o elemento non ten o atributo.
+      // Úsase en vez de className porque tamén vale nos debuxos (SVG).
+      const clase = elemento.getAttribute('class');
+      const id = elemento.getAttribute('id');
+
+      if (clase !== null)
+      {
+        const palabras = partirNome(clase);
+        nomes.push(palabras);
+      }
+
+      if (id !== null)
+      {
+        const palabras = partirNome(id);
+        nomes.push(palabras);
+      }
+    }
+  }
+
+  return nomes.join(' | ');
 }
