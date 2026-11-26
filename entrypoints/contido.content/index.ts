@@ -1,10 +1,10 @@
 // Análise do contido das páxinas (nivel 2).
 //
-// Por agora só observa: cando a páxina remata de cargar, mira a URL e
-// le o texto, os botóns, as cotas e os nomes internos, busca neles as
-// expresións das listas e, en modo desenvolvemento, mostra na consola
-// o que atopou. A puntuación, a tapa e o bloqueo engadiranse despois
-// sobre esta mesma base.
+// Por agora só observa: cando a páxina remata de cargar, e cada vez que
+// cambia de páxina sen recargar, mira a URL e le o texto, os botóns, as
+// cotas e os nomes internos, busca neles as expresións das listas e, en
+// modo desenvolvemento, mostra na consola o que atopou. A puntuación, a
+// tapa e o bloqueo engadiranse despois sobre esta mesma base.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';   // declara o script para WXT
 import { normalizar } from '@/analise/normalizar';                       // mesma forma ca as listas
@@ -31,8 +31,8 @@ import {                                                                 // lect
 } from './extraccion';
 
 
-// Momentos dos repasos, en milisegundos desde que se empeza a abrir a
-// páxina. Referencia: Google considera boa unha páxina que mostra o seu
+// Momentos dos repasos, en milisegundos despois da primeira análise.
+// Referencia: Google considera boa unha páxina que mostra o seu
 // contido principal en 2,5 s e mala se tarda máis de 4 s
 // (https://web.dev/articles/lcp).
 const REPASOS_MS = [2500, 6000];
@@ -54,15 +54,24 @@ export default defineContentScript(
   // Só a páxina principal, non os iframes
   allFrames: false,
 
-  main()
+  main(ctx)
   {
     iniciar();
+
+    // Moitas webs cambian de páxina sen recargar (só reescriben o
+    // contido), e entón este script non se volve executar. WXT avisa
+    // deses cambios co evento wxt:locationchange: faise o mesmo ca ao
+    // cargar a páxina.
+    ctx.addEventListener(window, 'wxt:locationchange', () =>
+    {
+      iniciar();
+    });
   },
 });
 
 
-// Analiza a páxina ao rematar de cargar e prográmalle os repasos, porque
-// moitas webs cargan parte do contido despois (catálogos, cotas...)
+// Analiza a páxina e prográmalle os repasos, porque moitas webs cargan
+// parte do contido despois (catálogos, cotas...)
 function iniciar(): void
 {
   // Primeira análise
@@ -80,20 +89,11 @@ function iniciar(): void
     // Copia do número desta pasada para usala cando chegue o momento
     const estaPasada = pasada;
 
-    // performance.now() dá os milisegundos desde que se empezou a abrir
-    // a páxina. Se o momento xa pasou, espérase 0.
-    let espera = momento - performance.now();
-
-    if (espera < 0)
-    {
-      espera = 0;
-    }
-
     // setTimeout executa repasar() cando pase o tempo indicado
     setTimeout(() =>
     {
       repasar(estaPasada);
-    }, espera);
+    }, momento);
   }
 }
 
