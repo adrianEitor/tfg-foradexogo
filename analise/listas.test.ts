@@ -8,6 +8,8 @@ import {                                               // función e listas que 
   BOTONS_FORTES,
   BOTONS_DEBILES,
   NOMES_INTERNOS,
+  PALABRAS_DOMINIO,
+  PARAMETROS_AFILIADO,
 } from '@/analise/listas';
 
 
@@ -49,6 +51,8 @@ const LISTAS =
   { nome: 'botons_fortes', expresions: BOTONS_FORTES },
   { nome: 'botons_debiles', expresions: BOTONS_DEBILES },
   { nome: 'nomes_internos', expresions: NOMES_INTERNOS },
+  { nome: 'palabras_dominio', expresions: PALABRAS_DOMINIO },
+  { nome: 'parametros_afiliado', expresions: PARAMETROS_AFILIADO },
 ];
 
 for (const lista of LISTAS)

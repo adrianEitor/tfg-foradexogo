@@ -1,0 +1,31 @@
+# PALABRAS NO DOMINIO
+#
+# Palabras do sector que se buscan dentro do nome da web, tamén
+# pegadas a outras («exemplocasino» contén «casino»).
+#
+# Úsanse en dúas señais:
+#   - Palabra no dominio: a web trata de xogo (tema).
+#   - Dominio espello: a palabra vai nunha parte do nome que remata en
+#     cifras («exemplocasino2»), como as copias que abren as webs
+#     bloqueadas (funcionalidade).
+#
+# Non se mira a terminación (.com, .bingo, .poker): hai webs sen
+# relación co xogo con esas terminacións.
+#
+# Ao buscar dentro doutras palabras hai falsos («bet» en «alphabet»).
+# Acéptanse porque só suman: a páxina ten que confirmalo co contido.
+#
+# Formato: unha palabra por liña.
+
+casino
+bet
+slot
+poker
+bingo
+apuesta
+jackpot
+roulette
+ruleta
+lotto
+gambl
+tragaperras

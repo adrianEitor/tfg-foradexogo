@@ -1,0 +1,16 @@
+# PARÁMETROS DE AFILIADO
+#
+# Nomes de parámetros da URL (o que vai despois de «?») cos que un
+# afiliado lle pasa o seu código ao casino para cobrar a comisión.
+# Aparecen ao chegar desde unha web de afiliado. Suman como
+# funcionalidade.
+#
+# Algúns tamén os usan tendas (affid): só suman, coma o resto.
+#
+# Formato: un nome por liña.
+
+btag
+stag
+affid
+aff_clickid
+cpapayout

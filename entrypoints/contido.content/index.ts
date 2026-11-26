@@ -1,9 +1,10 @@
 // Análise do contido das páxinas (nivel 2).
 //
-// Por agora só observa: cando a páxina remata de cargar, le o texto, os
-// botóns, as cotas e os nomes internos, busca neles as expresións das
-// listas e, en modo desenvolvemento, mostra na consola o que atopou. A puntuación, a tapa
-// e o bloqueo engadiranse despois sobre esta mesma base.
+// Por agora só observa: cando a páxina remata de cargar, mira a URL e
+// le o texto, os botóns, as cotas e os nomes internos, busca neles as
+// expresións das listas e, en modo desenvolvemento, mostra na consola
+// o que atopou. A puntuación, a tapa e o bloqueo engadiranse despois
+// sobre esta mesma base.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';   // declara o script para WXT
 import { normalizar } from '@/analise/normalizar';                       // mesma forma ca as listas
@@ -14,7 +15,14 @@ import {                                                                 // list
   BOTONS_FORTES,
   BOTONS_DEBILES,
   NOMES_INTERNOS,
+  PALABRAS_DOMINIO,
+  PARAMETROS_AFILIADO,
 } from '@/analise/listas';
+import {                                                                 // señais da URL
+  palabrasNoDominio,
+  eDominioEspello,
+  parametrosDeAfiliado,
+} from '@/analise/url';
 import {                                                                 // lectura da páxina
   buscarCompartimentos,
   contarElementos,
@@ -114,14 +122,21 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
   // canto tarda a análise
   const inicio = performance.now();
 
-  // 1. Ler a páxina e os seus compartimentos (Shadow DOM). O texto
+  // 1. Mirar a URL: palabras do sector no dominio (tema), dominio
+  //    espello e parámetros de afiliado (funcionalidade)
+  const dominio = location.hostname;
+  const palabrasDominio = palabrasNoDominio(dominio, PALABRAS_DOMINIO);
+  const dominioEspello = eDominioEspello(dominio, PALABRAS_DOMINIO);
+  const parametrosAfiliado = parametrosDeAfiliado(location.search, PARAMETROS_AFILIADO);
+
+  // 2. Ler a páxina e os seus compartimentos (Shadow DOM). O texto
   //    normalízase aquí; os botóns e os nomes internos xa veñen así.
   const textoOrixinal = extraerTexto(compartimentos);
   const texto = normalizar(textoOrixinal);
   const botons = extraerBotons(compartimentos);
   const nomes = extraerNomes(compartimentos);
 
-  // 2. Buscar cada lista no seu sitio: o vocabulario no texto (tema),
+  // 3. Buscar cada lista no seu sitio: o vocabulario no texto (tema),
   //    os botóns só nos botóns e os nomes internos só nos nomes
   //    (funcionalidade)
   const vocabularioForte = buscarExpresions(texto, VOCABULARIO_FORTE);
@@ -130,19 +145,22 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
   const botonsDebiles = buscarExpresions(botons, BOTONS_DEBILES);
   const nomesInternos = buscarExpresions(nomes, NOMES_INTERNOS);
 
-  // 3. Contar as cotas (funcionalidade): mírase o código da páxina,
+  // 4. Contar as cotas (funcionalidade): mírase o código da páxina,
   //    non o texto normalizado
   const cotas = contarCotas(compartimentos);
 
   const duracion = performance.now() - inicio;
 
-  // 4. Mostrar o resultado só en modo desenvolvemento (npm run build:dev).
+  // 5. Mostrar o resultado só en modo desenvolvemento (npm run build:dev).
   //    Na versión final, Vite cambia import.meta.env.DEV por false e
   //    elimina este bloque enteiro.
   if (import.meta.env.DEV)
   {
     console.group(`[ForaDeXogo] ${location.hostname} · pasada ${pasada}`);
     // join xunta os elementos dunha lista nun só texto, separados por comas
+    console.log('Palabras no dominio:', palabrasDominio.join(', '));
+    console.log('Dominio espello:', dominioEspello);
+    console.log('Parámetros de afiliado:', parametrosAfiliado.join(', '));
     console.log('Vocabulario forte:', vocabularioForte.join(', '));
     console.log('Vocabulario débil:', vocabularioDebil.join(', '));
     console.log('Botóns fortes:', botonsFortes.join(', '));
@@ -158,6 +176,9 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
     const resumo =
     {
       pasada: pasada,
+      palabrasDominio: palabrasDominio,
+      dominioEspello: dominioEspello,
+      parametrosAfiliado: parametrosAfiliado,
       vocabularioForte: vocabularioForte,
       vocabularioDebil: vocabularioDebil,
       botonsFortes: botonsFortes,

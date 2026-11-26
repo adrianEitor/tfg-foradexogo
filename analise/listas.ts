@@ -15,6 +15,8 @@ import textoVocabularioDebil from '@/data/contido/vocabulario_debil.txt?raw';
 import textoBotonsFortes from '@/data/contido/botons_fortes.txt?raw';
 import textoBotonsDebiles from '@/data/contido/botons_debiles.txt?raw';
 import textoNomesInternos from '@/data/contido/nomes_internos.txt?raw';
+import textoPalabrasDominio from '@/data/contido/palabras_dominio.txt?raw';
+import textoParametrosAfiliado from '@/data/contido/parametros_afiliado.txt?raw';
 
 
 // Devolve as expresións dunha lista, sen comentarios nin liñas
@@ -57,3 +59,5 @@ export const VOCABULARIO_DEBIL = lerLista(textoVocabularioDebil);
 export const BOTONS_FORTES = lerLista(textoBotonsFortes);
 export const BOTONS_DEBILES = lerLista(textoBotonsDebiles);
 export const NOMES_INTERNOS = lerLista(textoNomesInternos);
+export const PALABRAS_DOMINIO = lerLista(textoPalabrasDominio);
+export const PARAMETROS_AFILIADO = lerLista(textoParametrosAfiliado);
