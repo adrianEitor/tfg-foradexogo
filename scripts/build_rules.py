@@ -65,6 +65,7 @@ PAXINA_BLOQUEO = "/bloqueo.html"
 #
 # Non cambia que se bloquea, só a fonte que se mostra. As futuras
 # excepcións (regras "allow") necesitarán unha prioridade maior ca estas.
+# De fonte máis fiable a menos fiable.
 PRIORIDADES = {
     "dgoj": 3,
     "hagezi": 2,

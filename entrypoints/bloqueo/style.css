@@ -1,5 +1,5 @@
 /* Cores: as mesmas ca o popup, en versión clara e escura segundo o sistema.
-   Os grises de texto cumpren o contraste mínimo de WCAG AA (4,5:1). */
+   Contraste suficiente. */
 :root
 {
   --fondo: #ffffff;
@@ -9,6 +9,7 @@
   color-scheme: light dark;
 }
 
+/* Estilos para o modo escuro */
 @media (prefers-color-scheme: dark)
 {
   :root
@@ -80,7 +81,7 @@ h1
 /* Separador entre o dominio e a fonte, só cando se mostran os dous */
 .dominio:not([hidden]) + .fonte:not([hidden])::before
 {
-  content: " · ";
+  content: " - ";
 }
 
 /* Botón: contraste máximo (texto sobre fondo invertido) e área de

@@ -6,17 +6,19 @@
 
 // Texto de cada fonte. Un Map, e non un obxecto, para que un valor
 // como ?fonte=toString non devolva nada herdado de Object.
+// Map non busca propiedades herdadas, só as que se engadiron explícitamente. Por exemplo,
+//   TEXTOS_FONTE.get('toString') === undefined
 const TEXTOS_FONTE = new Map<string, string>(
   [
-    ['dgoj', 'Fonte: lista oficial da DGOJ'],
-    ['hagezi', 'Fonte: lista de HaGeZi'],
-    ['marcas', 'Fonte: marcas de xogo coñecidas'],
+    ['dgoj', 'Esta web é dun operador de xogo autorizado en España.'],
+    ['hagezi', 'Esta web está nunha lista pública de webs de xogo.'],
+    ['marcas', 'O nome desta web está relacionado cunha marca de xogo coñecida.'],
   ],
 );
 
 
 // Busca un elemento da páxina polo seu id. Se non existe, o HTML e
-// este código non coinciden: mellor un erro claro ca un fallo calado.
+// este código non coinciden: devolve un erro claro.
 function elemento(id: string): HTMLElement
 {
   const atopado = document.getElementById(id);
@@ -63,7 +65,7 @@ function obterDominio(url: string | null): string | null
 
 // Mostra a web e a fonte, se chegaron nos parámetros da URL.
 // Usa textContent e nunca innerHTML: o texto móstrase tal cal e
-// non se pode executar como código.
+// non se pode executar como código (o navegador non o interpreta como HTML).
 function mostrarDetalles(): void
 {
   const parametros = new URLSearchParams(location.search);
@@ -120,6 +122,6 @@ async function abrirPestanaNova(): Promise<void>
   }
 }
 
-
+// Arranque da páxina de bloqueo.
 mostrarDetalles();
 elemento('pestana-nova').addEventListener('click', abrirPestanaNova);
