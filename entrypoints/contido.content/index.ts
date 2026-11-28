@@ -1,11 +1,13 @@
-// Análise do contido das páxinas (nivel 2).
+// Análise do contido das páxinas.
 //
-// Por agora só observa: cando a páxina remata de cargar, e cada vez que
-// cambia de páxina sen recargar, mira a URL e le o texto, os botóns, as
+// Cando a páxina remata de cargar, e cada vez que
+// cambia a URL da páxina, mira a URL e le o texto, os botóns, as
 // cotas, os nomes internos e os datos para buscadores, busca neles as
-// expresións das listas, puntúa a páxina e, en modo desenvolvemento,
-// mostra na consola o resultado. A tapa e o bloqueo engadiranse despois
+// expresións das listas, puntúa a páxina e, polo momento, en modo
+// desenvolvemento mostra na consola o resultado. A tapa e o bloqueo engadiranse despois
 // sobre esta mesma base.
+
+// Repítese a análise varias veces se chegou contido novo.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';   // declara o script para WXT
 import { normalizar } from '@/analise/normalizar';                       // mesma forma ca as listas
@@ -36,11 +38,6 @@ import {                                                                 // lect
 
 
 // Momentos dos repasos, en milisegundos despois da primeira análise.
-// Referencia: Google considera boa unha páxina que mostra o seu
-// contido principal en 2,5 s e mala se tarda máis de 4 s
-// (https://web.dev/articles/lcp). O último repaso é para as webs que
-// cargan bloques enteiros moito despois (cotas en directo): nas probas
-// chegaron entre 12 e 17 s despois de empezar a abrir a páxina.
 const REPASOS_MS = [2500, 6000, 20000];
 
 // Número de elementos que tiña a páxina na última análise. Os repasos
@@ -48,10 +45,10 @@ const REPASOS_MS = [2500, 6000, 20000];
 // analizar.
 let elementosAnalizados = 0;
 
-
+// Ferramenta de WXT para configurar o script.
 export default defineContentScript(
 {
-  // Todas as webs http e https (o permiso xa está no manifesto)
+  // Actívase en todas as webs http e https (o permiso xa está no manifesto)
   matches: ['*://*/*'],
 
   // Cando a páxina xa cargou. A tapa e a espera chegarán co bloqueo.
@@ -62,6 +59,7 @@ export default defineContentScript(
 
   main(ctx)
   {
+    // Entramos na páxina e comeza a análise.
     iniciar();
 
     // Moitas webs cambian de páxina sen recargar (só reescriben o
@@ -81,24 +79,24 @@ export default defineContentScript(
 function iniciar(): void
 {
   // Primeira análise
+  // Buscar os compartimentos da páxina (Shadow DOM), que se len á parte
   const compartimentos = buscarCompartimentos();
   elementosAnalizados = contarElementos(compartimentos);
+
+  // Primeira pasada
   analizar(1, compartimentos);
 
-  // Programar cada repaso: a pasada 2 no primeiro momento, a 3 no seguinte
-  let pasada = 1;
-
-  for (const momento of REPASOS_MS)
+  // Programar os repasos. A pasada 1 foi a primeira análise, así que
+  // os repasos son as pasadas 2, 3...
+  for (let i = 0; i < REPASOS_MS.length; i++)
   {
-    pasada = pasada + 1;
-
-    // Copia do número desta pasada para usala cando chegue o momento
-    const estaPasada = pasada;
+    const pasada = i + 2;
+    const momento = REPASOS_MS[i];
 
     // setTimeout executa repasar() cando pase o tempo indicado
     setTimeout(() =>
     {
-      repasar(estaPasada);
+      repasar(pasada);
     }, momento);
   }
 }
