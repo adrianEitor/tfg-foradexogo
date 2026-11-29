@@ -10,8 +10,10 @@
 const REMATA_EN_CIFRAS = /\p{L}\d+$/u;
 
 
-// Devolve as partes do dominio sen a terminación:
-// «www.exemplocasino1.com» → www, exemplocasino1
+/**
+ * Devolve as partes do dominio sen a terminación:
+ * «www.exemplocasino1.com» → www, exemplocasino1
+ */
 function partesSenTerminacion(dominio: string): string[]
 {
   const minusculas = dominio.toLowerCase();
@@ -24,8 +26,10 @@ function partesSenTerminacion(dominio: string): string[]
 }
 
 
-// Devolve as palabras da lista que aparecen dentro do dominio, tamén
-// pegadas a outras palabras e na terminación («exemplo.casino»)
+/**
+ * Devolve as palabras da lista que aparecen dentro do dominio, tamén
+ * pegadas a outras palabras e na terminación («exemplo.casino»)
+ */
 export function palabrasNoDominio(dominio: string, palabras: string[]): string[]
 {
   // Os puntos quedan no texto: así non se atopan palabras partidas
@@ -46,9 +50,11 @@ export function palabrasNoDominio(dominio: string, palabras: string[]): string[]
 }
 
 
-// Di se o dominio parece un espello: algunha parte contén unha palabra
-// da lista e remata en cifras. As webs bloqueadas abren copias así
-// (exemplocasino1, exemplocasino2...) co mesmo contido.
+/**
+ * Di se o dominio parece un espello: algunha parte contén unha palabra
+ * da lista e remata en cifras. As webs bloqueadas abren copias así
+ * (exemplocasino1, exemplocasino2...) co mesmo contido.
+ */
 export function eDominioEspello(dominio: string, palabras: string[]): boolean
 {
   const partes = partesSenTerminacion(dominio);

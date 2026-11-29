@@ -17,8 +17,10 @@ const TEXTOS_FONTE = new Map<string, string>(
 );
 
 
-// Busca un elemento da páxina polo seu id. Se non existe, o HTML e
-// este código non coinciden: devolve un erro claro.
+/**
+ * Busca un elemento da páxina polo seu id. Se non existe, o HTML e
+ * este código non coinciden: devolve un erro claro.
+ */
 function elemento(id: string): HTMLElement
 {
   const atopado = document.getElementById(id);
@@ -32,9 +34,11 @@ function elemento(id: string): HTMLElement
 }
 
 
-// Devolve só o dominio dunha URL (bet365.es), ou null se non é válida.
-// Nunca se mostra a URL enteira: podería levar datos persoais na ruta
-// ou na busca, e así tampouco se pode meter texto manipulado.
+/**
+ * Devolve só o dominio dunha URL (bet365.es), ou null se non é válida.
+ * Nunca se mostra a URL enteira: podería levar datos persoais na ruta
+ * ou na busca, e así tampouco se pode meter texto manipulado.
+ */
 function obterDominio(url: string | null): string | null
 {
   // Sen parámetro, non hai dominio que mostrar
@@ -63,9 +67,11 @@ function obterDominio(url: string | null): string | null
 }
 
 
-// Mostra a web e a fonte, se chegaron nos parámetros da URL.
-// Usa textContent e nunca innerHTML: o texto móstrase tal cal e
-// non se pode executar como código (o navegador non o interpreta como HTML).
+/**
+ * Mostra a web e a fonte, se chegaron nos parámetros da URL.
+ * Usa textContent e nunca innerHTML: o texto móstrase tal cal e
+ * non se pode executar como código (o navegador non o interpreta como HTML).
+ */
 function mostrarDetalles(): void
 {
   const parametros = new URLSearchParams(location.search);
@@ -105,8 +111,10 @@ function mostrarDetalles(): void
 }
 
 
-// Abre unha pestana nova e pecha esta. Non se usa history.back():
-// despois dunha redirección podería volver á propia web bloqueada.
+/**
+ * Abre unha pestana nova e pecha esta. Non se usa history.back():
+ * despois dunha redirección podería volver á propia web bloqueada.
+ */
 async function abrirPestanaNova(): Promise<void>
 {
   // Pestana onde está esta páxina, para pechala despois

@@ -6,7 +6,11 @@
 // moitas webs de afiliados póñeno en todas as súas páxinas.
 
 
-// Di se algún dos bloques JSON-LD da páxina declara unha noticia
+/**
+ * Di se algún dos bloques JSON-LD da páxina declara unha noticia
+ *
+ * @param bloques - o texto de cada bloque JSON-LD, sen converter
+ */
 export function eNoticia(bloques: string[]): boolean
 {
   for (const bloque of bloques)
@@ -34,8 +38,13 @@ export function eNoticia(bloques: string[]): boolean
 }
 
 
-// Busca o tipo noticia en calquera parte dos datos: pode ir no primeiro
-// nivel, nunha lista (@graph) ou dentro doutros datos (mainEntity)
+/**
+ * Busca o tipo noticia en calquera parte dos datos: pode ir no primeiro
+ * nivel, nunha lista (`@graph`) ou dentro doutros datos (`mainEntity`)
+ *
+ * @param valor - datos xa convertidos con JSON.parse: un obxecto, unha
+ *   lista, un texto, un número...
+ */
 function haiNoticiaDentro(valor: unknown): boolean
 {
   // Listas: mirar cada elemento
@@ -78,9 +87,13 @@ function haiNoticiaDentro(valor: unknown): boolean
 }
 
 
-// O tipo pode ser un texto ou unha lista de textos. Valen tamén os tipos
-// de noticia máis concretos (OpinionNewsArticle...) e a forma longa
-// (https://schema.org/NewsArticle): todos rematan en NewsArticle.
+/**
+ * O tipo pode ser un texto ou unha lista de textos. Valen tamén os tipos
+ * de noticia máis concretos (OpinionNewsArticle...) e a forma longa
+ * (https://schema.org/NewsArticle): todos rematan en NewsArticle.
+ *
+ * @param tipo - o valor do campo `@type`
+ */
 function eTipoNoticia(tipo: unknown): boolean
 {
   if (typeof tipo === 'string')

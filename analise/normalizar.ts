@@ -8,8 +8,10 @@
 //        → «consigue 50 giros gratis en casino es»
 
 
-// Devolve o texto en minúsculas, sen tiles nin signos, coas palabras
-// separadas por un só espazo
+/**
+ * Devolve o texto en minúsculas, sen tiles nin signos, coas palabras
+ * separadas por un só espazo
+ */
 export function normalizar(texto: string): string
 {
   // 1. Separar cada letra do seu acento (á → a + ´) e pasar a letras

@@ -44,7 +44,9 @@ const LIMITE = 3;
 const MINIMO_COTAS = 5;
 
 
-// Sinais atopadas na páxina
+/**
+ * Sinais atopadas na páxina
+ */
 export interface Sinais
 {
   // Tema: se a web trata de xogo
@@ -63,7 +65,9 @@ export interface Sinais
   noticia: boolean;
 }
 
-// Puntos do tema e da funcionalidade, e decisión
+/**
+ * Puntos do tema e da funcionalidade, e decisión
+ */
 export interface Puntuacion
 {
   tema: number;
@@ -72,10 +76,12 @@ export interface Puntuacion
 }
 
 
-// Devolve os puntos dunha parte (tema ou funcionalidade) segundo a
-// sinal máis forte atopada: 2 se hai algunha forte, 1 se só hai
-// débiles e 0 se non hai ningunha. Non importa cantas haxa.
-// Só se usa neste ficheiro (non leva export).
+/**
+ * Devolve os puntos dunha parte (tema ou funcionalidade) segundo a
+ * sinal máis forte atopada: 2 se hai algunha forte, 1 se só hai
+ * débiles e 0 se non hai ningunha. Non importa cantas haxa.
+ * Só se usa neste ficheiro (non leva export).
+ */
 function puntosDasSinais(algunhaForte: boolean, algunhaDebil: boolean): number
 {
   if (algunhaForte)
@@ -92,7 +98,9 @@ function puntosDasSinais(algunhaForte: boolean, algunhaDebil: boolean): number
 }
 
 
-// Puntúa a páxina e decide se se bloquea
+/**
+ * Puntúa a páxina e decide se se bloquea
+ */
 export function puntuar(sinais: Sinais): Puntuacion
 {
   // 1. Tema: o vocabulario e o nome da web

@@ -18,7 +18,9 @@ const COTA_MAXIMA = 1000;
 const ETIQUETAS = ['1', 'x', '2', '1x', 'x2', '12'];
 
 
-// Di se un texto é unha cota (só o número, sen nada máis)
+/**
+ * Di se un texto é unha cota (só o número, sen nada máis)
+ */
 export function eCota(texto: string): boolean
 {
   // Quitar os espazos dos extremos: « 5.90 » tamén é unha cota
@@ -44,19 +46,24 @@ export function eCota(texto: string): boolean
 }
 
 
-// Di se un número conta como cota, mirando tamén o que ten ao lado.
-//
-// Nunha páxina, o texto vai partido en fragmentos dentro dos elementos
-// HTML. En <li><span>1</span>2.85</li> hai dous fragmentos de texto,
-// «1» e «2.85», e o texto enteiro do <li> é «12.85».
-//
-// Recibe un fragmento (texto) e o texto enteiro do seu elemento. Conta
-// se o fragmento é unha cota e o resto do elemento está baleiro ou é só
-// unha etiqueta de resultado (1, X, 2...):
-//   <li>1.85</li>                       → si
-//   <li><span>1</span>2.85</li>         → si (etiqueta 1)
-//   <span>106.27<span>%</span></span>   → non (porcentaxe)
-//   <span><span>€</span>8.45</span>     → non (importe)
+/**
+ * Di se un número conta como cota, mirando tamén o que ten ao lado.
+ *
+ * Nunha páxina, o texto vai partido en fragmentos dentro dos elementos
+ * HTML. En `<li><span>1</span>2.85</li>` hai dous fragmentos de texto,
+ * «1» e «2.85», e o texto enteiro do `<li>` é «12.85».
+ *
+ * Recibe un fragmento (texto) e o texto enteiro do seu elemento. Conta
+ * se o fragmento é unha cota e o resto do elemento está baleiro ou é só
+ * unha etiqueta de resultado (1, X, 2...):
+ *   - `<li>1.85</li>`                     → si
+ *   - `<li><span>1</span>2.85</li>`       → si (etiqueta 1)
+ *   - `<span>106.27<span>%</span></span>` → non (porcentaxe)
+ *   - `<span><span>€</span>8.45</span>`   → non (importe)
+ *
+ * @param texto - un fragmento de texto da páxina
+ * @param textoDoElemento - o texto enteiro do elemento que o contén
+ */
 export function contaComoCota(texto: string, textoDoElemento: string): boolean
 {
   // 1. O fragmento ten que ser unha cota

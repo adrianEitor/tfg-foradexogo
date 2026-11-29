@@ -31,8 +31,10 @@ describe('lerLista', () =>
 });
 
 
-// Comproba se a expresión a está dentro de b como palabras completas:
-// «casino» está en «casino en vivo», pero non en «casinos»
+/**
+ * Comproba se a expresión a está dentro de b como palabras completas:
+ * «casino» está en «casino en vivo», pero non en «casinos»
+ */
 function estaDentro(a: string, b: string): boolean
 {
   const bConEspazos = ' ' + b + ' ';

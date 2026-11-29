@@ -4,11 +4,14 @@
 import { normalizar } from '@/analise/normalizar';   // mesma forma ca as listas
 
 
-// Devolve as palabras dun nome interno, normalizadas e separadas por
-// un só espazo
-// Os programadores xuntan as palabras de varias formas: con maiúsculas
-// (betSlip, VIPBonus), con guións ou guións baixos (bet-slip, bet_slip)
-// e con números (slots2)
+/**
+ * Devolve as palabras dun nome interno, normalizadas e separadas por
+ * un só espazo.
+ *
+ * Os programadores xuntan as palabras de varias formas: con maiúsculas
+ * (betSlip, VIPBonus), con guións ou guións baixos (bet-slip, bet_slip)
+ * e con números (slots2)
+ */
 export function partirNome(nome: string): string
 {
   // 1. Separar as palabras unidas cunha maiúscula. Nas expresións:

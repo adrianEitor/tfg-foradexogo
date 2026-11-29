@@ -26,8 +26,10 @@ const SELECTOR_BOTONS = 'button, a, input[type="submit"], input[type="button"], 
 const SELECTOR_TITULARES = 'h1, h2, h3, h4, h5, h6';
 
 
-// Recontos de cotas: todas, e as que están nun elemento no que se fai
-// clic (poñer unha aposta)
+/**
+ * Recontos de cotas: todas, e as que están nun elemento no que se fai
+ * clic (poñer unha aposta)
+ */
 interface RecontoCotas
 {
   total: number;
@@ -35,9 +37,11 @@ interface RecontoCotas
 }
 
 
-// Devolve os compartimentos (Shadow DOM) abertos da páxina, tamén os que
-// están dentro doutros. Algunhas webs constrúen partes da páxina así, e
-// o seu contido non aparece ao ler a páxina principal.
+/**
+ * Devolve os compartimentos (Shadow DOM) abertos da páxina, tamén os que
+ * están dentro doutros. Algunhas webs constrúen partes da páxina así, e
+ * o seu contido non aparece ao ler a páxina principal.
+ */
 export function buscarCompartimentos(): ShadowRoot[]
 {
   const atopados: ShadowRoot[] = [];
@@ -70,8 +74,10 @@ export function buscarCompartimentos(): ShadowRoot[]
 }
 
 
-// Devolve a páxina principal e os seus compartimentos, para buscar
-// elementos en todos eles
+/**
+ * Devolve a páxina principal e os seus compartimentos, para buscar
+ * elementos en todos eles
+ */
 function raicesDaPaxina(compartimentos: ShadowRoot[]): (Document | ShadowRoot)[]
 {
   const raices: (Document | ShadowRoot)[] = [document];
@@ -85,8 +91,10 @@ function raicesDaPaxina(compartimentos: ShadowRoot[]): (Document | ShadowRoot)[]
 }
 
 
-// Conta os elementos da páxina e dos seus compartimentos. Serve para
-// saber se chegou contido novo desde a última análise.
+/**
+ * Conta os elementos da páxina e dos seus compartimentos. Serve para
+ * saber se chegou contido novo desde a última análise.
+ */
 export function contarElementos(compartimentos: ShadowRoot[]): number
 {
   let total = document.getElementsByTagName('*').length;
@@ -101,13 +109,15 @@ export function contarElementos(compartimentos: ShadowRoot[]): number
 }
 
 
-// Devolve o texto visible da páxina e dos seus compartimentos (Shadow
-// DOM), ata MAXIMO_CARACTERES. Só o visible, porque o texto oculto
-// (menús pechados) pode encher o máximo antes de chegar ao importante.
-//
-// Limitación: non ve o texto escondido para os buscadores.
-// Ollo: a tapa non poderá usar display: none nin visibility: hidden,
-// porque entón innerText devolvería un texto baleiro.
+/**
+ * Devolve o texto visible da páxina e dos seus compartimentos (Shadow
+ * DOM), ata MAXIMO_CARACTERES. Só o visible, porque o texto oculto
+ * (menús pechados) pode encher o máximo antes de chegar ao importante.
+ *
+ * Limitación: non ve o texto escondido para os buscadores.
+ * Ollo: a tapa non poderá usar display: none nin visibility: hidden,
+ * porque entón innerText devolvería un texto baleiro.
+ */
 export function extraerTexto(compartimentos: ShadowRoot[]): string
 {
   // Primeiro, o texto visible da páxina principal
@@ -141,9 +151,11 @@ export function extraerTexto(compartimentos: ShadowRoot[]): string
 }
 
 
-// Devolve o texto dos botóns curtos, normalizado e separado por « | ».
-// A barra impide atopar unha expresión partida entre dous botóns, e
-// non pode confundirse cunha palabra: un texto normalizado non ten signos.
+/**
+ * Devolve o texto dos botóns curtos, normalizado e separado por « | ».
+ * A barra impide atopar unha expresión partida entre dous botóns, e
+ * non pode confundirse cunha palabra: un texto normalizado non ten signos.
+ */
 export function extraerBotons(compartimentos: ShadowRoot[]): string
 {
   const textos: string[] = [];
@@ -181,7 +193,9 @@ export function extraerBotons(compartimentos: ShadowRoot[]): string
 }
 
 
-// Devolve o texto que mostra un botón, buscándoo onde corresponda
+/**
+ * Devolve o texto que mostra un botón, buscándoo onde corresponda
+ */
 function textoDoBoton(elemento: Element): string
 {
   // Os botóns de formulario (input) levan o texto en value
@@ -211,11 +225,13 @@ function textoDoBoton(elemento: Element): string
 }
 
 
-// Conta os fragmentos de texto da páxina que son unha cota, sós no seu
-// elemento ou cunha etiqueta de resultado (1, X, 2). Le o texto tal
-// cal, sen normalizar: a normalización convertería «1.85» en «1 85».
-// Conta tamén as cotas que non se ven nese momento, como as doutras
-// pestanas.
+/**
+ * Conta os fragmentos de texto da páxina que son unha cota, sós no seu
+ * elemento ou cunha etiqueta de resultado (1, X, 2). Le o texto tal
+ * cal, sen normalizar: a normalización convertería «1.85» en «1 85».
+ * Conta tamén as cotas que non se ven nese momento, como as doutras
+ * pestanas.
+ */
 export function contarCotas(compartimentos: ShadowRoot[]): RecontoCotas
 {
   // Cotas da páxina principal
@@ -234,8 +250,10 @@ export function contarCotas(compartimentos: ShadowRoot[]): RecontoCotas
 }
 
 
-// Conta as cotas dentro dunha parte da páxina (o corpo ou un
-// compartimento), percorrendo os seus fragmentos de texto en orde
+/**
+ * Conta as cotas dentro dunha parte da páxina (o corpo ou un
+ * compartimento), percorrendo os seus fragmentos de texto en orde
+ */
 function contarCotasEn(raiz: Node): RecontoCotas
 {
   const reconto: RecontoCotas = { total: 0, conClic: 0 };
@@ -272,10 +290,12 @@ function contarCotasEn(raiz: Node): RecontoCotas
 }
 
 
-// Di se nun elemento se fai clic: está dentro dun botón ou dunha ligazón,
-// ou a web mostra a man ao pasar o rato por riba. Moitas casas de
-// apostas usan elementos normais (div) que responden ao clic, e iso non
-// se pode ver desde a extensión; o cursor si.
+/**
+ * Di se nun elemento se fai clic: está dentro dun botón ou dunha ligazón,
+ * ou a web mostra a man ao pasar o rato por riba. Moitas casas de
+ * apostas usan elementos normais (div) que responden ao clic, e iso non
+ * se pode ver desde a extensión; o cursor si.
+ */
 function seFaiClic(elemento: Element): boolean
 {
   // closest busca o elemento ou algún que o conteña
@@ -292,8 +312,10 @@ function seFaiClic(elemento: Element): boolean
 }
 
 
-// Devolve o texto dos bloques de datos para buscadores (JSON-LD) da
-// páxina principal
+/**
+ * Devolve o texto dos bloques de datos para buscadores (JSON-LD) da
+ * páxina principal
+ */
 export function extraerDatosBuscadores(): string[]
 {
   const bloques: string[] = [];
@@ -312,9 +334,11 @@ export function extraerDatosBuscadores(): string[]
 }
 
 
-// Devolve as palabras dos nomes internos (class e id) dos elementos da
-// páxina e dos seus compartimentos, separadas por « | » coma nos
-// botóns. Inclúe os elementos ocultos.
+/**
+ * Devolve as palabras dos nomes internos (class e id) dos elementos da
+ * páxina e dos seus compartimentos, separadas por « | » coma nos
+ * botóns. Inclúe os elementos ocultos.
+ */
 export function extraerNomes(compartimentos: ShadowRoot[]): string
 {
   const nomes: string[] = [];

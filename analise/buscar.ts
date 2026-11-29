@@ -5,8 +5,13 @@
 // como palabras completas.
 
 
-// Devolve as expresións da lista que aparecen no texto, cada unha unha
-// soa vez e na mesma orde da lista
+/**
+ * Devolve as expresións da lista que aparecen no texto, cada unha unha
+ * soa vez e na mesma orde da lista
+ *
+ * @param texto - texto da páxina, xa normalizado
+ * @param expresions - unha das listas de listas.ts, xa normalizada
+ */
 export function buscarExpresions(texto: string, expresions: string[]): string[]
 {
   // Un espazo a cada lado para buscar palabras completas: así

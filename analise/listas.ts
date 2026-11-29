@@ -21,8 +21,12 @@ import textoNomesInternos from '@/data/contido/nomes_internos.txt?raw';
 import textoPalabrasDominio from '@/data/contido/palabras_dominio.txt?raw';
 
 
-// Devolve as expresións dunha lista, sen comentarios nin liñas
-// baleiras, e normalizadas igual ca o texto das páxinas
+/**
+ * Devolve as expresións dunha lista, sen comentarios nin liñas
+ * baleiras, e normalizadas igual ca o texto das páxinas
+ *
+ * @param texto - o contido enteiro dun ficheiro de data/contido/
+ */
 export function lerLista(texto: string): string[]
 {
   const expresions: string[] = [];

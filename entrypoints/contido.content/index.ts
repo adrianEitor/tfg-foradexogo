@@ -74,8 +74,10 @@ export default defineContentScript(
 });
 
 
-// Analiza a páxina e prográmalle os repasos, porque moitas webs cargan
-// parte do contido despois (catálogos, cotas...)
+/**
+ * Analiza a páxina e prográmalle os repasos, porque moitas webs cargan
+ * parte do contido despois (catálogos, cotas...)
+ */
 function iniciar(): void
 {
   // Primeira análise
@@ -102,8 +104,12 @@ function iniciar(): void
 }
 
 
-// Volve analizar a páxina, pero só se cambiou o número de elementos:
-// se non chegou nada novo, non paga a pena repetir a análise
+/**
+ * Volve analizar a páxina, pero só se cambiou o número de elementos:
+ * se non chegou nada novo, non paga a pena repetir a análise
+ *
+ * @param pasada - número desta análise (1 a primeira, 2, 3... os repasos)
+ */
 function repasar(pasada: number): void
 {
   const compartimentos = buscarCompartimentos();
@@ -119,7 +125,13 @@ function repasar(pasada: number): void
 }
 
 
-// Le a páxina, busca as expresións das listas e mostra o resultado
+/**
+ * Le a páxina, busca as expresións das listas e mostra o resultado
+ *
+ * @param pasada - número desta análise (1 a primeira, 2, 3... os repasos)
+ * @param compartimentos - os compartimentos (Shadow DOM) da páxina, xa
+ *   buscados con buscarCompartimentos()
+ */
 function analizar(pasada: number, compartimentos: ShadowRoot[]): void
 {
   // performance.now() dá o tempo en milisegundos: serve para medir
