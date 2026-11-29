@@ -6,12 +6,30 @@ import { normalizar } from '@/analise/normalizar';   // mesma forma ca as listas
 
 // Devolve as palabras dun nome interno, normalizadas e separadas por
 // un só espazo
+// Os programadores xuntan as palabras de varias formas: con maiúsculas
+// (betSlip, VIPBonus), con guións ou guións baixos (bet-slip, bet_slip)
+// e con números (slots2)
 export function partirNome(nome: string): string
 {
-  // 1. Separar as palabras unidas cunha maiúscula: «betSlip» → «bet Slip».
-  //    \p{Ll} é unha minúscula e \p{Lu} unha maiúscula; $1 e $2 son as
-  //    dúas letras atopadas, que volven poñerse cun espazo entre elas.
-  const senMaiusculas = nome.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2');
+  // 1. Separar as palabras unidas cunha maiúscula. Nas expresións:
+  //      \p{Ll}   unha letra minúscula
+  //      \p{Lu}   unha letra maiúscula
+  //      ( )      garda o que atopa, para volver poñelo
+  //      $1 $2    o que gardou cada paréntese, cun espazo entre os dous
+  //
+  //    1a. Unha minúscula seguida dunha maiúscula: aí empeza unha palabra
+  //        nova. «betSlip» → a «t» vai antes da «S» → «bet Slip»
+  const minusculaMaiuscula = nome.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2');
+
+  //    1b. Unha maiúscula seguida doutra maiúscula e dunha minúscula. Pasa
+  //        cando a palabra anterior vai toda en maiúsculas (unha sigla),
+  //        e a regra 1a non a separa porque non hai ningunha minúscula
+  //        diante. A maiúscula que vai antes da minúscula é a primeira
+  //        letra da palabra seguinte:
+  //        «VIPBonus» → a «P» vai antes de «Bo» → «VIP Bonus»
+  //        «BETSlip»  → a «T» vai antes de «Sl» → «BET Slip»
+  //        Unha palabra toda en maiúsculas («BETS») non se toca.
+  const senMaiusculas = minusculaMaiuscula.replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2');
 
   // 2. Separar as letras dos números nos dous sentidos:
   //    «slots2» → «slots 2» e «2col» → «2 col»

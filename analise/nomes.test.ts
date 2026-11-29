@@ -18,6 +18,21 @@ const CASOS =
     esperado: 'boosted odds',
   },
   {
+    motivo: 'separa unha sigla en maiúsculas da palabra seguinte',
+    entrada: 'VIPBonus',
+    esperado: 'vip bonus',
+  },
+  {
+    motivo: 'separa a sigla aínda que a palabra seguinte empece igual',
+    entrada: 'BETSlip',
+    esperado: 'bet slip',
+  },
+  {
+    motivo: 'unha palabra toda en maiúsculas queda enteira',
+    entrada: 'BETS',
+    esperado: 'bets',
+  },
+  {
     motivo: 'separa as letras dos números nos dous sentidos',
     entrada: 'slots2 2col',
     esperado: 'slots 2 2 col',
