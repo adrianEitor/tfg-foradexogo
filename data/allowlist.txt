@@ -1,7 +1,9 @@
 # LISTA DE PERMITIDOS (ALLOWLIST)
 #
-# Dominios lexítimos que a extensión nunca debe bloquear, incluídos aquí
-# para corrixir falsos positivos das fontes (DGOJ ou Hagezi).
+# Dominios lexítimos que as fontes (DGOJ ou Hagezi) inclúen por erro.
+# build_rules.py quítaos das listas antes de xerar as regras, polo que
+# só corrixen o bloqueo por lista: a análise do contido segue revisando
+# estas webs e bloquearíaas se pasasen a ofrecer xogo.
 #
 # Criterio antes de engadir un dominio: comprobar que a web segue activa
 # e é lexítima hoxe en día. Algúns dominios que foron de empresas reais

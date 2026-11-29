@@ -1,8 +1,11 @@
 # VOCABULARIO FORTE
 #
+# Valor: 2 puntos de tema (forte). Varias valen o mesmo ca unha.
+# A decisión (cando chegan os puntos para bloquear) está en analise/puntuacion.ts.
+#
 # Expresións que só teñen sentido nunha web que ofrece xogo ou empuxa
-# a xogar. Cada unha suma unha vez na análise do contido; ningunha
-# bloquea por si soa: tamén fai falta funcionalidade (botóns, cotas...).
+# a xogar. Ningunha bloquea por si soa: tamén fai falta funcionalidade
+# (botóns, cotas...).
 #
 # Criterio: unha expresión é forte se non aparece ao informar sobre o
 # xogo nin noutros contextos. Proba: sairía nunha noticia sobre o xogo?
@@ -19,7 +22,7 @@
 # súa liña (plural, gratis/gratuíta...), porque se buscan expresións
 # completas. As tiles dan igual: o texto e a lista normalízanse igual.
 
-# Condicións das promocións (RD 958/2020, art. 13.4.d)
+# Condicións das promocións
 requisito de apuesta
 requisitos de apuesta
 liberar el bono
@@ -27,7 +30,7 @@ liberar bono
 liberar tu bono
 dinero retirable
 
-# Promocións (RD 958/2020, art. 3.b e 13.6.e)
+# Promocións
 apuesta gratis
 apuestas gratis
 apuesta gratuita

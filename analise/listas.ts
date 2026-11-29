@@ -10,7 +10,16 @@
 // extensión ao compilala, así que non hai que lelos mentres se navega.
 //
 // Varias listas sepáranse en fortes e débiles. Que significa cada cousa
-// e canto suma explícase en analise/puntuacion.ts.
+// e canto vale explícase en analise/puntuacion.ts.
+//
+// Onde se busca cada lista:
+//   - vocabulario (forte e débil): no texto que ve o usuario
+//   - botóns (fortes e débiles): no texto dos botóns e ligazóns, tamén
+//     dos ocultos
+//   - nomes internos: nos atributos class e id de toda a páxina, tamén
+//     dos elementos ocultos
+//   - palabras do dominio: no nome da web
+// Como se le cada cousa explícase en entrypoints/contido.content/extraccion.ts.
 
 import { normalizar } from '@/analise/normalizar';                              // mesma forma ca o texto das páxinas
 import textoVocabularioForte from '@/data/contido/vocabulario_forte.txt?raw';   // texto dos ficheiros, tal cal

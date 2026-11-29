@@ -1,5 +1,8 @@
 # BOTÓNS FORTES
 #
+# Valor: 2 puntos de funcionalidade (forte). Varias valen o mesmo ca unha.
+# A decisión (cando chegan os puntos para bloquear) está en analise/puntuacion.ts.
+#
 # Textos de botóns e ligazóns que só teñen sentido nunha web que ofrece
 # xogo. Son sinais de funcionalidade: a páxina permite xogar, non só
 # fala de xogo.
@@ -24,7 +27,7 @@
 # recoñece «Haz tu apuesta ahora», así que non se inclúe unha expresión
 # que contén outra.
 
-# Xogar con diñeiro (RD 958/2020, art. 13.6)
+# Xogar con diñeiro
 jugar con dinero real
 jugar por dinero real
 juega con dinero real

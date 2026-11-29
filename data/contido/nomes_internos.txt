@@ -1,7 +1,10 @@
 # NOMES INTERNOS
 #
+# Valor: 1 punto de funcionalidade (débil). Varias valen o mesmo ca unha.
+# A decisión (cando chegan os puntos para bloquear) está en analise/puntuacion.ts.
+#
 # Palabras que se buscan nos atributos class e id dos elementos da
-# páxina. Suman como funcionalidade débil.
+# páxina.
 #
 # Só contan palabras enteiras: «bet» conta en «bet-slip», pero non en
 # «alphabet» nin en «better».

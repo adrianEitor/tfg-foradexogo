@@ -1,5 +1,8 @@
 # PALABRAS NO DOMINIO
 #
+# Valor: 1 punto de tema (débil); 2 (forte) se é un dominio espello.
+# A decisión (cando chegan os puntos para bloquear) está en analise/puntuacion.ts.
+#
 # Palabras do sector que se buscan dentro do nome da web, tamén
 # pegadas a outras («exemplocasino» contén «casino»).
 #
@@ -10,12 +13,13 @@
 #     webs bloqueadas.
 #
 # Tamén se mira a terminación (.casino, .bet, .poker, .bingo). Algunhas
-# usan tamén webs sen relación co xogo (películas pirata), por iso a
-# palabra no dominio é só débil.
+# usan tamén webs sen relación co xogo, por iso a palabra no dominio é
+# só débil.
 #
 # Ao buscar dentro doutras palabras aparecen coincidencias falsas
-# («bet» dentro de «alphabet»). Acéptanse porque só suman: a páxina ten
-# que confirmalo co contido.
+# («bet» dentro de «alphabet»). Acéptanse porque a palabra no dominio é
+# débil: a páxina ten que confirmalo co contido. Ollo: no dominio espello,
+# que é forte, si pesan («diabetes2» parece un espello).
 #
 # Formato: unha palabra por liña.
 

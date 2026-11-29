@@ -1,7 +1,10 @@
 # BOTÓNS DÉBILES
 #
+# Valor: 1 punto de funcionalidade (débil). Varias valen o mesmo ca unha.
+# A decisión (cando chegan os puntos para bloquear) está en analise/puntuacion.ts.
+#
 # Textos de botóns e ligazóns habituais nas webs de xogo, pero que
-# tamén teñen outros usos. Suman menos ca os fortes.
+# tamén teñen outros usos.
 #
 # Só se miran os elementos nos que se fai clic con texto curto, como
 # nos fortes.

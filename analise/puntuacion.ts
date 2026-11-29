@@ -24,9 +24,10 @@
 //   1 (débil)    | non  | non (suma 2) | si (suma 3)
 //   2 (forte)    | non  | si (suma 3)  | si (suma 4)
 //
-// Sen tema ou sen funcionalidade nunca se bloquea, e débil + débil non
-// chega: fai falta polo menos unha sinal forte. Nunha noticia, a
-// funcionalidade baixa un punto antes de decidir.
+// En resumo: bloquéase se unha parte é forte e a outra polo menos
+// débil. Sen tema ou sen funcionalidade nunca se bloquea, e débil +
+// débil non chega. Nunha noticia, a funcionalidade baixa un punto antes
+// de decidir.
 
 
 // Puntos de cada nivel
