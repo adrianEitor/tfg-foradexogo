@@ -3,6 +3,18 @@
 //
 // Só le a páxina, non a cambia. Próbase a man en Chrome, porque
 // necesita unha páxina real (as probas de Vitest corren sen navegador).
+//
+// Que se le de cada cousa:
+//   - o texto: só o visible (innerText), para que os menús e bloques
+//     ocultos non enchan o máximo de caracteres
+//   - o resto (botóns, cotas, nomes internos e datos para buscadores):
+//     tamén o oculto. Os tres primeiros mostran o que a web permite
+//     facer aínda que non se vexa nese momento (unha pestana pechada
+//     segue tendo cotas); os datos para buscadores son ocultos sempre.
+//
+// Todo, salvo os datos para buscadores, lese na páxina principal e nos
+// seus compartimentos (Shadow DOM), porque as buscas na páxina principal
+// non entran neles.
 
 import { normalizar } from '@/analise/normalizar';   // os botóns cóntanse xa normalizados
 import { contaComoCota } from '@/analise/cotas';     // recoñecer as cotas
@@ -10,7 +22,7 @@ import { partirNome } from '@/analise/nomes';        // partir os nomes internos
 
 
 // Máximo de caracteres de texto que se len de cada páxina. Valor inicial
-// sen fonte: abonda para a parte de arriba dunha web e evita ler páxinas
+// que abonda para a parte de arriba dunha web e evita ler páxinas
 // enormes enteiras. Medirase máis adiante.
 const MAXIMO_CARACTERES = 10000;
 
@@ -28,7 +40,7 @@ const SELECTOR_TITULARES = 'h1, h2, h3, h4, h5, h6';
 
 /**
  * Recontos de cotas: todas, e as que están nun elemento no que se fai
- * clic (poñer unha aposta)
+ * clic
  */
 interface RecontoCotas
 {
@@ -76,7 +88,7 @@ export function buscarCompartimentos(): ShadowRoot[]
 
 /**
  * Devolve a páxina principal e os seus compartimentos, para buscar
- * elementos en todos eles
+ * elementos en todos eles cun só bucle
  */
 function raicesDaPaxina(compartimentos: ShadowRoot[]): (Document | ShadowRoot)[]
 {
@@ -113,36 +125,41 @@ export function contarElementos(compartimentos: ShadowRoot[]): number
  * Devolve o texto visible da páxina e dos seus compartimentos (Shadow
  * DOM), ata MAXIMO_CARACTERES. Só o visible, porque o texto oculto
  * (menús pechados) pode encher o máximo antes de chegar ao importante.
+ * A regra é a mesma na páxina principal e nos compartimentos: só o
+ * texto visible.
  *
- * Limitación: non ve o texto escondido para os buscadores.
+ * Limitación: non le o texto oculto con CSS (display: none), que
+ * algunhas webs usan para meter palabras só para os buscadores.
  * Ollo: a tapa non poderá usar display: none nin visibility: hidden,
  * porque entón innerText devolvería un texto baleiro.
  */
 export function extraerTexto(compartimentos: ShadowRoot[]): string
 {
   // Primeiro, o texto visible da páxina principal
-  const anacos: string[] = [];
-  anacos.push(document.body.innerText);
+  const partes: string[] = [];
+  partes.push(document.body.innerText);
 
-  // Despois, o de cada compartimento. Un compartimento non ten innerText
-  // propio: lese o de cada elemento que contén directamente
+  // Despois, o texto visible de cada compartimento. Un compartimento non
+  // ten innerText propio: lese o de cada elemento que contén directamente
   for (const compartimento of compartimentos)
   {
     for (const elemento of compartimento.children)
     {
-      // Só os elementos que se pintan (os que teñen algún rectángulo):
-      // dun elemento oculto, innerText devolvería tamén o texto que non se ve
-      const sePinta = elemento.getClientRects().length > 0;
+      // Só os elementos que se ven. Ollo: a un elemento oculto,
+      // innerText non lle devolve un texto baleiro, senón todo o seu
+      // texto. Por iso primeiro mírase se ocupa sitio na pantalla
+      // (getClientRects dá os rectángulos que ocupa: ningún se está oculto).
+      const estaVisible = elemento.getClientRects().length > 0;
 
-      if (elemento instanceof HTMLElement && sePinta)
+      if (elemento instanceof HTMLElement && estaVisible)
       {
-        anacos.push(elemento.innerText);
+        partes.push(elemento.innerText);
       }
     }
   }
 
-  // Xuntar cun salto de liña, para non pegar palabras de anacos distintos
-  const xunto = anacos.join('\n');
+  // Xuntar todo cun salto de liña, para non pegar palabras de partes distintas
+  const xunto = partes.join('\n');
 
   // Cortar no máximo
   const recortado = xunto.slice(0, MAXIMO_CARACTERES);
@@ -230,7 +247,7 @@ function textoDoBoton(elemento: Element): string
  * elemento ou cunha etiqueta de resultado (1, X, 2). Le o texto tal
  * cal, sen normalizar: a normalización convertería «1.85» en «1 85».
  * Conta tamén as cotas que non se ven nese momento, como as doutras
- * pestanas.
+ * pestanas da propia web (fútbol, tenis...).
  */
 export function contarCotas(compartimentos: ShadowRoot[]): RecontoCotas
 {
@@ -258,15 +275,19 @@ function contarCotasEn(raiz: Node): RecontoCotas
 {
   const reconto: RecontoCotas = { total: 0, conClic: 0 };
 
+  // Percorrer os fragmentos de texto
   const percorrido = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
   let nodo = percorrido.nextNode();
 
   while (nodo !== null)
   {
+    // O fragmento de texto e o seu elemento pai
     const texto = nodo.textContent;
     const pai = nodo.parentElement;
 
-    // Comparar o fragmento co texto enteiro do seu elemento
+    // Comparar o fragmento co texto enteiro do seu elemento (textContent:
+    // todos os fragmentos de dentro xuntos, tamén os dos fillos, sen as
+    // etiquetas)
     if (texto !== null && pai !== null)
     {
       const textoDoPai = pai.textContent;
@@ -304,7 +325,7 @@ function seFaiClic(elemento: Element): boolean
     return true;
   }
 
-  // getComputedStyle dá o estilo final do elemento. O cursor herdase
+  // getComputedStyle dá o estilo final do elemento. O cursor hérdase
   // dos elementos que o conteñen.
   const estilo = getComputedStyle(elemento);
 
