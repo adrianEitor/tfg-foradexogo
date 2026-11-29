@@ -36,7 +36,8 @@ const PUNTOS_DEBIL = 1;
 // Puntos que teñen que sumar o tema e a funcionalidade para bloquear.
 // Con 3 abonda con que un sexa forte e o outro débil. Cambialo cambia a
 // agresividade: con 2 bloquearía débil + débil; con 4, só forte + forte.
-const LIMITE = 3;
+// Expórtase para mostralo na consola en modo desenvolvemento.
+export const LIMITE = 3;
 
 // Cotas nas que se fai clic que fan falta para que conten. Menos poden
 // ser outros números normais: a velocidade dun reprodutor de vídeo («1.25») ou

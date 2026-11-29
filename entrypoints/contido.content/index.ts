@@ -25,7 +25,7 @@ import {                                                                 // sina
   eDominioEspello,
 } from '@/analise/url';
 import { eNoticia } from '@/analise/noticia';                           // páxinas que se declaran noticia
-import { puntuar } from '@/analise/puntuacion';                         // decisión final
+import { puntuar, LIMITE } from '@/analise/puntuacion';                 // decisión final
 import {                                                                 // lectura da páxina
   buscarCompartimentos,
   contarElementos,
@@ -183,24 +183,58 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
 
   const duracion = performance.now() - inicio;
 
-  // 7. Mostrar o resultado só en modo desenvolvemento (npm run build:dev).
+  // 7. Mostrar o resultado só en modo desenvolvemento (npm run build:dev),
+  //    na mesma orde ca a puntuación: a decisión e despois o tema, a
+  //    funcionalidade e a resta, cada un coas súas sinais.
   //    Na versión final, Vite cambia import.meta.env.DEV por false e
   //    elimina este bloque enteiro.
   if (import.meta.env.DEV)
   {
-    console.group(`[ForaDeXogo] ${location.hostname} · pasada ${pasada}`);
-    // join xunta os elementos dunha lista nun só texto, separados por comas
-    console.log('Palabras no dominio:', palabrasDominio.join(', '));
-    console.log('Dominio espello:', dominioEspello);
-    console.log('Vocabulario forte:', vocabularioForte.join(', '));
-    console.log('Vocabulario débil:', vocabularioDebil.join(', '));
-    console.log('Botóns fortes:', botonsFortes.join(', '));
-    console.log('Botóns débiles:', botonsDebiles.join(', '));
+    let decision = 'non bloquear';
+
+    if (puntuacion.bloquear)
+    {
+      decision = 'bloquear';
+    }
+
+    const suma = puntuacion.tema + puntuacion.funcionalidade;
+
+    // console.group abre un grupo que se pode pregar; console.groupEnd péchao.
+    // Os grupos poden ir uns dentro doutros.
+    console.group(`[ForaDeXogo] ${location.hostname} - pasada ${pasada}`);
+    console.log(`Decisión: ${decision} (tema ${puntuacion.tema} + funcionalidade ${puntuacion.funcionalidade} = ${suma}, límite ${LIMITE})`);
+
+    // Tema: se a web trata de xogo
+    console.group(`Tema: ${puntuacion.tema}`);
+    console.log('Palabras no dominio:', listaOuNada(palabrasDominio));
+    console.log('Dominio espello:', siOuNon(dominioEspello));
+    console.log('Vocabulario forte:', listaOuNada(vocabularioForte));
+    console.log('Vocabulario débil:', listaOuNada(vocabularioDebil));
+    console.groupEnd();
+
+    // Funcionalidade: se a web permite xogar
+    console.group(`Funcionalidade: ${puntuacion.funcionalidade}`);
+    console.log('Botóns fortes:', listaOuNada(botonsFortes));
+    console.log('Botóns débiles:', listaOuNada(botonsDebiles));
     console.log(`Cotas: ${cotas.total} (con clic: ${cotas.conClic})`);
-    console.log('Nomes internos:', nomesInternos.join(', '));
-    console.log('Noticia:', noticia);
-    console.log(`Puntos: tema ${puntuacion.tema}, funcionalidade ${puntuacion.funcionalidade} → bloquear: ${puntuacion.bloquear}`);
-    console.log(`Texto lido: ${textoOrixinal.length} caracteres · Tempo: ${duracion.toFixed(1)} ms`);
+    console.log('Nomes internos:', listaOuNada(nomesInternos));
+    console.groupEnd();
+
+    // Resta: os puntos de funcionalidade de arriba xa a levan aplicada
+    console.group('Resta');
+
+    if (noticia)
+    {
+      console.log('Noticia: si (xa restada da funcionalidade)');
+    }
+    else
+    {
+      console.log('Noticia: non');
+    }
+
+    console.groupEnd();
+
+    console.log(`Texto lido: ${textoOrixinal.length} caracteres - Tempo: ${duracion.toFixed(1)} ms`);
     console.groupEnd();
 
     // O resultado tamén se garda na páxina, no atributo data-foradexogo
@@ -228,4 +262,35 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
 
     document.documentElement.dataset.foradexogo = JSON.stringify(resumo);
   }
+}
+
+
+/**
+ * Devolve as expresións atopadas separadas por comas, ou «(nada)» se
+ * non hai ningunha, para que na consola non quede a liña baleira
+ */
+function listaOuNada(lista: string[]): string
+{
+  if (lista.length === 0)
+  {
+    return '(nada)';
+  }
+
+  // join xunta os elementos dunha lista nun só texto, separados por comas
+  return lista.join(', ');
+}
+
+
+/**
+ * Devolve «si» ou «non», para mostrar un valor verdadeiro ou falso na
+ * consola
+ */
+function siOuNon(valor: boolean): string
+{
+  if (valor)
+  {
+    return 'si';
+  }
+
+  return 'non';
 }
