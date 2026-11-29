@@ -88,6 +88,13 @@ const CASOS =
   },
 ];
 
+// describe, it e expect veñen de Vitest (importados arriba):
+//   - describe agrupa as probas baixo un nome («puntuar»), que é o que
+//     aparece ao executar npm test
+//   - it define unha proba: o seu nome (o motivo do caso) e o que fai
+//   - expect(...).toEqual(...) compara o resultado co esperado: se non
+//     coinciden, a proba falla e npm test indica cal
+// O bucle crea unha proba por cada caso da lista CASOS.
 describe('puntuar', () =>
 {
   for (const caso of CASOS)

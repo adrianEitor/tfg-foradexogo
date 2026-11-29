@@ -20,8 +20,8 @@ export function buscarExpresions(texto: string, expresions: string[]): string[]
   {
     const expresionConEspazos = ' ' + expresion + ' ';
 
-    // includes di se un texto contén outro. Cada expresión gárdase
-    // unha vez aínda que apareza moitas: así se acordou na puntuación.
+    // includes di se a expresión aparece no texto. Cada expresión gárdase
+    // unha vez aínda que apareza moitas.
     if (textoConEspazos.includes(expresionConEspazos))
     {
       atopadas.push(expresion);

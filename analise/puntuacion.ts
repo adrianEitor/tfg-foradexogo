@@ -2,7 +2,7 @@
 //
 // As sinais miran dúas cousas:
 //   - tema: se a web trata de xogo (vocabulario, nome da web)
-//   - funcionalidade: se a web permite xogar (botóns, cotas, nomes internos)
+//   - funcionalidade: se a web permite xogar (botóns, cotas, nomes internos dos elementos HTML)
 //
 // Cada sinal é forte ou débil:
 //   - forte: case só aparece nas webs que ofrecen xogo
@@ -14,6 +14,19 @@
 //
 // A páxina bloquéase se o tema e a funcionalidade teñen algún punto e
 // entre os dous chegan ao límite. Ningunha sinal bloquea soa.
+//
+// Decisión co límite actual (3):
+//
+//                |          Funcionalidade
+//      Tema      |  0   |  1 (débil)   |  2 (forte)
+//   -------------+------+--------------+-------------
+//   0            | non  | non          | non
+//   1 (débil)    | non  | non (suma 2) | si (suma 3)
+//   2 (forte)    | non  | si (suma 3)  | si (suma 4)
+//
+// Sen tema ou sen funcionalidade nunca se bloquea, e débil + débil non
+// chega: fai falta polo menos unha sinal forte. Nunha noticia, a
+// funcionalidade baixa un punto antes de decidir.
 
 
 // Puntos de cada nivel
@@ -26,7 +39,7 @@ const PUNTOS_DEBIL = 1;
 const LIMITE = 3;
 
 // Cotas nas que se fai clic que fan falta para que conten. Menos poden
-// ser outros números: a velocidade dun reprodutor de vídeo («1.25») ou
+// ser outros números normais: a velocidade dun reprodutor de vídeo («1.25») ou
 // uns poucos datos dunha web de banca.
 const MINIMO_COTAS = 5;
 
@@ -34,14 +47,19 @@ const MINIMO_COTAS = 5;
 // Sinais atopadas na páxina
 export interface Sinais
 {
-  palabrasDominio: string[];
-  dominioEspello: boolean;
-  vocabularioForte: string[];
-  vocabularioDebil: string[];
-  botonsFortes: string[];
-  botonsDebiles: string[];
-  nomesInternos: string[];
-  cotasConClic: number;
+  // Tema: se a web trata de xogo
+  palabrasDominio: string[];     // débil
+  dominioEspello: boolean;       // forte
+  vocabularioForte: string[];    // forte
+  vocabularioDebil: string[];    // débil
+
+  // Funcionalidade: se a web permite xogar
+  botonsFortes: string[];        // forte
+  botonsDebiles: string[];       // débil
+  nomesInternos: string[];       // débil
+  cotasConClic: number;          // forte se chegan ao mínimo
+
+  // Resta: a páxina declárase noticia
   noticia: boolean;
 }
 
@@ -54,7 +72,10 @@ export interface Puntuacion
 }
 
 
-// Devolve os puntos segundo as sinais atopadas
+// Devolve os puntos dunha parte (tema ou funcionalidade) segundo a
+// sinal máis forte atopada: 2 se hai algunha forte, 1 se só hai
+// débiles e 0 se non hai ningunha. Non importa cantas haxa.
+// Só se usa neste ficheiro (non leva export).
 function puntosDasSinais(algunhaForte: boolean, algunhaDebil: boolean): number
 {
   if (algunhaForte)
@@ -82,6 +103,8 @@ export function puntuar(sinais: Sinais): Puntuacion
   // 2. Funcionalidade: os botóns, as cotas e os nomes internos
   const funcionalidadeForte = sinais.botonsFortes.length > 0 || sinais.cotasConClic >= MINIMO_COTAS;
   const funcionalidadeDebil = sinais.botonsDebiles.length > 0 || sinais.nomesInternos.length > 0;
+
+  // O valor de funcionalidade pode cambiar no seguinte paso.
   let funcionalidade = puntosDasSinais(funcionalidadeForte, funcionalidadeDebil);
 
   // 3. Nunha noticia, o que parece funcionalidade adoita ser publicidade

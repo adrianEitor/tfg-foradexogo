@@ -211,7 +211,7 @@ function textoDoBoton(elemento: Element): string
 }
 
 
-// Conta os anacos de texto da páxina que son unha cota, sós no seu
+// Conta os fragmentos de texto da páxina que son unha cota, sós no seu
 // elemento ou cunha etiqueta de resultado (1, X, 2). Le o texto tal
 // cal, sen normalizar: a normalización convertería «1.85» en «1 85».
 // Conta tamén as cotas que non se ven nese momento, como as doutras
@@ -235,7 +235,7 @@ export function contarCotas(compartimentos: ShadowRoot[]): RecontoCotas
 
 
 // Conta as cotas dentro dunha parte da páxina (o corpo ou un
-// compartimento), percorrendo os seus anacos de texto en orde
+// compartimento), percorrendo os seus fragmentos de texto en orde
 function contarCotasEn(raiz: Node): RecontoCotas
 {
   const reconto: RecontoCotas = { total: 0, conClic: 0 };
@@ -248,7 +248,7 @@ function contarCotasEn(raiz: Node): RecontoCotas
     const texto = nodo.textContent;
     const pai = nodo.parentElement;
 
-    // Comparar o anaco co texto enteiro do seu elemento
+    // Comparar o fragmento co texto enteiro do seu elemento
     if (texto !== null && pai !== null)
     {
       const textoDoPai = pai.textContent;

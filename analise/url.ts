@@ -1,11 +1,12 @@
 // Sinais da URL da páxina, mirando o nome da web. Só din o que é a web
 // (tema): o que permite facer (funcionalidade) só o di o contido.
 //
-// Reciben o dominio como texto, para poder probalas sen navegador.
+// Reciben o dominio como texto, non o len da web, para poder probalas con Vitest.
 
 
 // Forma dunha parte do dominio que remata en cifras despois dunha
 // letra: «exemplocasino1», «exemplo-bet2»
+// A ER comproba se unha cadena con letras remata en unha ou máis cifras.
 const REMATA_EN_CIFRAS = /\p{L}\d+$/u;
 
 

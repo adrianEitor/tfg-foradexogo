@@ -9,8 +9,7 @@
 //   $          o texto remata aquí: non pode levar nada máis (%, €)
 const FORMA_COTA = /^\d{1,4}[.,]\d{2}$/;
 
-// Límites dunha cota: nunca baixa de 1,01, e 1000 abonda para os
-// resultados máis improbables
+// Límites dunha cota
 const COTA_MINIMA = 1.01;
 const COTA_MAXIMA = 1000;
 
@@ -45,12 +44,22 @@ export function eCota(texto: string): boolean
 }
 
 
-// Di se un anaco de texto conta como cota dentro do seu elemento: ten
-// que ser unha cota, e o resto do elemento só pode ser unha etiqueta.
-// Así non contan as porcentaxes nin os importes co símbolo noutro anaco.
+// Di se un número conta como cota, mirando tamén o que ten ao lado.
+//
+// Nunha páxina, o texto vai partido en fragmentos dentro dos elementos
+// HTML. En <li><span>1</span>2.85</li> hai dous fragmentos de texto,
+// «1» e «2.85», e o texto enteiro do <li> é «12.85».
+//
+// Recibe un fragmento (texto) e o texto enteiro do seu elemento. Conta
+// se o fragmento é unha cota e o resto do elemento está baleiro ou é só
+// unha etiqueta de resultado (1, X, 2...):
+//   <li>1.85</li>                       → si
+//   <li><span>1</span>2.85</li>         → si (etiqueta 1)
+//   <span>106.27<span>%</span></span>   → non (porcentaxe)
+//   <span><span>€</span>8.45</span>     → non (importe)
 export function contaComoCota(texto: string, textoDoElemento: string): boolean
 {
-  // 1. O anaco ten que ser unha cota
+  // 1. O fragmento ten que ser unha cota
   if (!eCota(texto))
   {
     return false;

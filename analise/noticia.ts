@@ -1,4 +1,4 @@
-// Recoñece as páxinas que se declaran noticia.
+// Recoñece as páxinas que se declaran como noticia.
 //
 // Os medios describen os seus artigos para os buscadores cuns bloques
 // de datos (JSON-LD) dentro da páxina. Nas noticias, o tipo é
@@ -24,7 +24,7 @@ export function eNoticia(bloques: string[]): boolean
       continue;
     }
 
-    if (conteNoticia(datos))
+    if (haiNoticiaDentro(datos))
     {
       return true;
     }
@@ -36,14 +36,14 @@ export function eNoticia(bloques: string[]): boolean
 
 // Busca o tipo noticia en calquera parte dos datos: pode ir no primeiro
 // nivel, nunha lista (@graph) ou dentro doutros datos (mainEntity)
-function conteNoticia(valor: unknown): boolean
+function haiNoticiaDentro(valor: unknown): boolean
 {
   // Listas: mirar cada elemento
   if (Array.isArray(valor))
   {
     for (const elemento of valor)
     {
-      if (conteNoticia(elemento))
+      if (haiNoticiaDentro(elemento))
       {
         return true;
       }
@@ -68,7 +68,7 @@ function conteNoticia(valor: unknown): boolean
 
   for (const dentro of Object.values(obxecto))
   {
-    if (conteNoticia(dentro))
+    if (haiNoticiaDentro(dentro))
     {
       return true;
     }

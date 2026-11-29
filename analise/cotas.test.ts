@@ -105,7 +105,7 @@ describe('eCota', () =>
 });
 
 
-// Cada caso: o anaco de texto, o texto enteiro do seu elemento, se debe
+// Cada caso: o fragmento de texto, o texto enteiro do seu elemento, se debe
 // contar como cota e por que
 const CASOS_ELEMENTO =
 [
@@ -128,13 +128,13 @@ const CASOS_ELEMENTO =
     esperado: true,
   },
   {
-    motivo: 'unha porcentaxe co símbolo noutro anaco non conta',
+    motivo: 'unha porcentaxe co símbolo noutro fragmento non conta',
     texto: '106.27',
     elemento: '106.27%',
     esperado: false,
   },
   {
-    motivo: 'un importe co símbolo do euro noutro anaco non conta',
+    motivo: 'un importe co símbolo do euro noutro fragmento non conta',
     texto: '8.45',
     elemento: '€ 8.45',
     esperado: false,
