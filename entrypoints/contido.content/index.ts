@@ -45,6 +45,10 @@ const REPASOS_MS = [2500, 6000, 20000];
 // analizar.
 let elementosAnalizados = 0;
 
+// Repasos programados que aínda non saltaron. Ao cambiar de URL
+// cancélanse, para que non se mesturen cos da páxina nova.
+let repasosPendentes: number[] = [];
+
 // Ferramenta de WXT para configurar o script.
 export default defineContentScript(
 {
@@ -80,6 +84,15 @@ export default defineContentScript(
  */
 function iniciar(): void
 {
+  // Cancelar os repasos da páxina anterior que aínda non saltaron.
+  // clearTimeout anula un setTimeout polo número que devolveu ao crealo.
+  for (const repaso of repasosPendentes)
+  {
+    clearTimeout(repaso);
+  }
+
+  repasosPendentes = [];
+
   // Primeira análise
   // Buscar os compartimentos da páxina (Shadow DOM), que se len á parte
   const compartimentos = buscarCompartimentos();
@@ -95,11 +108,14 @@ function iniciar(): void
     const pasada = i + 2;
     const momento = REPASOS_MS[i];
 
-    // setTimeout executa repasar() cando pase o tempo indicado
-    setTimeout(() =>
+    // setTimeout executa repasar() cando pase o tempo indicado e
+    // devolve un número para poder cancelalo despois
+    const repaso = window.setTimeout(() =>
     {
       repasar(pasada);
     }, momento);
+
+    repasosPendentes.push(repaso);
   }
 }
 
