@@ -43,13 +43,28 @@ const CASOS =
     esperado: false,
   },
   {
-    motivo: 'cun só decimal non conta',
+    motivo: 'cun só decimal conta',
     texto: '1.5',
+    esperado: true,
+  },
+  {
+    motivo: 'con tres decimais conta',
+    texto: '1.715',
+    esperado: true,
+  },
+  {
+    motivo: 'con catro decimais non conta',
+    texto: '1.7155',
     esperado: false,
   },
   {
-    motivo: 'con tres decimais non conta',
-    texto: '1.850',
+    motivo: 'limitación aceptada: un número con punto de miles pasa por cota (2,5)',
+    texto: '2.500',
+    esperado: true,
+  },
+  {
+    motivo: 'mil con punto de miles queda por debaixo de 1,01',
+    texto: '1.000',
     esperado: false,
   },
   {
@@ -126,6 +141,18 @@ const CASOS_ELEMENTO =
     texto: '3.40',
     elemento: 'X3.40',
     esperado: true,
+  },
+  {
+    motivo: 'a cota co nome do resultado (Draw) conta',
+    texto: '3.92',
+    elemento: 'Draw3.92',
+    esperado: true,
+  },
+  {
+    motivo: '«over» non serve de etiqueta: o número é a liña de goles',
+    texto: '2.5',
+    elemento: 'Over2.5',
+    esperado: false,
   },
   {
     motivo: 'unha porcentaxe co símbolo noutro fragmento non conta',

@@ -5,17 +5,26 @@
 //   ^          o texto empeza aquí
 //   \d{1,4}    de 1 a 4 cifras (1, 14, 1000)
 //   [.,]       punto ou coma decimal
-//   \d{2}      exactamente dúas cifras decimais
+//   \d{1,3}    de 1 a 3 cifras decimais (1.5, 1.85, 1.715)
 //   $          o texto remata aquí: non pode levar nada máis (%, €)
-const FORMA_COTA = /^\d{1,4}[.,]\d{2}$/;
+// Ollo: un número con punto de miles («2.500», co € noutro elemento)
+// tamén pasa por cota. Por iso fan falta varias cotas con clic.
+const FORMA_COTA = /^\d{1,4}[.,]\d{1,3}$/;
 
 // Límites dunha cota
 const COTA_MINIMA = 1.01;
 const COTA_MAXIMA = 1000;
 
 // Etiquetas que poden ir no mesmo recadro ca unha cota: os resultados
-// dun partido (1, X, 2) e as dobres oportunidades (1X, X2, 12)
-const ETIQUETAS = ['1', 'x', '2', '1x', 'x2', '12'];
+// dun partido (1, X, 2, tamén co seu nome) e as dobres oportunidades
+// (1X, X2, 12). «Over» e «under» non: o número que levan ao lado é a
+// liña (máis de 2.5 goles), non a cota.
+const ETIQUETAS =
+[
+  '1', 'x', '2',
+  '1x', 'x2', '12',
+  'w1', 'w2', 'draw', 'empate',
+];
 
 
 /**
