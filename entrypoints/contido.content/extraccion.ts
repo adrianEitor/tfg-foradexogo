@@ -104,24 +104,6 @@ function raicesDaPaxina(compartimentos: ShadowRoot[]): (Document | ShadowRoot)[]
 
 
 /**
- * Conta os elementos da páxina e dos seus compartimentos. Serve para
- * saber se chegou contido novo desde a última análise.
- */
-export function contarElementos(compartimentos: ShadowRoot[]): number
-{
-  let total = document.getElementsByTagName('*').length;
-
-  for (const compartimento of compartimentos)
-  {
-    const dentro = compartimento.querySelectorAll('*').length;
-    total = total + dentro;
-  }
-
-  return total;
-}
-
-
-/**
  * Devolve o texto visible da páxina e dos seus compartimentos (Shadow
  * DOM), ata MAXIMO_CARACTERES. Só o visible, porque o texto oculto
  * (menús pechados) pode encher o máximo antes de chegar ao importante.

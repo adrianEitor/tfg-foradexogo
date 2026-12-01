@@ -1,18 +1,21 @@
 // Análise do contido das páxinas.
 //
-// Cando a páxina remata de cargar, e cada vez que
-// cambia a URL da páxina, mira a URL e le o texto, os botóns, as
-// cotas, os nomes internos e os datos para buscadores, busca neles as
-// expresións das listas, puntúa a páxina e, polo momento, en modo
-// desenvolvemento mostra na consola o resultado. A tapa e o bloqueo engadiranse despois
+// O script entra cando a páxina empeza a cargar. Ao rematar o HTML
+// analízaa por primeira vez e despois vixíaa: cada vez que chega
+// contido novo e a páxina leva un momento sen cambiar, volve analizala.
+// Faise o mesmo cando a web cambia de URL sen recargar.
+//
+// Cada análise mira a URL e le o texto, os botóns, as cotas, os nomes
+// internos e os datos para buscadores, busca neles as expresións das
+// listas, puntúa a páxina e, polo momento, en modo desenvolvemento
+// mostra na consola o resultado. A tapa e o bloqueo engadiranse despois
 // sobre esta mesma base.
 
-// Repítese a análise varias veces se chegou contido novo.
-
-import { defineContentScript } from 'wxt/utils/define-content-script';   // declara o script para WXT
-import { normalizar } from '@/analise/normalizar';                       // mesma forma ca as listas
-import { buscarExpresions } from '@/analise/buscar';                     // busca de expresións
-import {                                                                 // listas xa lidas e normalizadas
+import { defineContentScript } from 'wxt/utils/define-content-script';    // declara o script para WXT
+import type { ContentScriptContext } from 'wxt/utils/content-script-context';  // tipo do contexto de WXT
+import { normalizar } from '@/analise/normalizar';                        // mesma forma ca as listas
+import { buscarExpresions } from '@/analise/buscar';                      // busca de expresións
+import {                                                                  // listas xa lidas e normalizadas
   VOCABULARIO_FORTE,
   VOCABULARIO_DEBIL,
   BOTONS_FORTES,
@@ -20,15 +23,14 @@ import {                                                                 // list
   NOMES_INTERNOS,
   PALABRAS_DOMINIO,
 } from '@/analise/listas';
-import {                                                                 // sinais da URL
+import {                                                                  // sinais da URL
   palabrasNoDominio,
   eDominioEspello,
 } from '@/analise/url';
-import { eNoticia } from '@/analise/noticia';                           // páxinas que se declaran noticia
-import { puntuar, LIMITE } from '@/analise/puntuacion';                 // decisión final
-import {                                                                 // lectura da páxina
+import { eNoticia } from '@/analise/noticia';                            // páxinas que se declaran noticia
+import { puntuar, LIMITE } from '@/analise/puntuacion';                  // decisión final
+import {                                                                  // lectura da páxina
   buscarCompartimentos,
-  contarElementos,
   extraerTexto,
   extraerBotons,
   contarCotas,
@@ -37,17 +39,48 @@ import {                                                                 // lect
 } from './extraccion';
 
 
-// Momentos dos repasos, en milisegundos despois da primeira análise.
-const REPASOS_MS = [2500, 6000, 20000];
+// Freo: a páxina ten que levar este tempo sen cambios para volver
+// analizala. Así non se analiza unha vez por cada anaco que chega.
+const FREO_MS = 500;
 
-// Número de elementos que tiña a páxina na última análise. Os repasos
-// compárano co actual: se é igual, non chegou nada novo e non se volve
-// analizar.
-let elementosAnalizados = 0;
+// Tope: tempo máximo vixiando a páxina despois de cargala ou de cambiar
+// de URL, porque algunhas webs non deixan de cambiar nunca.
+const TOPE_MS = 30000;
 
-// Repasos programados que aínda non saltaron. Ao cambiar de URL
-// cancélanse, para que non se mesturen cos da páxina nova.
-let repasosPendentes: number[] = [];
+// Que cambios se escoitan: elementos que entran ou saen, en todo o que
+// hai dentro. Os cambios só de texto non, porque os marcadores en
+// directo cambian varias veces por segundo.
+const QUE_OBSERVAR: MutationObserverInit =
+{
+  childList: true,
+  subtree: true,
+};
+
+// Contexto de WXT e observador. Créanse en main(): fóra del non hai
+// navegador cando WXT le este ficheiro ao construír a extensión.
+// Os temporizadores do contexto páranse sós se a extensión se
+// actualiza coa pestana aberta.
+let contexto: ContentScriptContext;
+let observador: MutationObserver;
+
+// Número da última análise, para a consola. Volve a 0 ao cambiar de URL.
+let contadorPasadas = 0;
+
+// Avisos do observador desde a última análise, para medir.
+let avisos = 0;
+
+// Momento do último cambio de URL, para a consola. null ata que cambia.
+let momentoCambioUrl: number | null = null;
+
+// Se se está vixiando a páxina. Ponse a false antes da última análise
+// do tope, para que esta non volva acender o observador.
+let observando = false;
+
+// Temporizadores pendentes do freo e do tope, ou null se non hai.
+// clearTimeout cancélaos polo número que devolveu setTimeout.
+let freo: number | null = null;
+let tope: number | null = null;
+
 
 // Ferramenta de WXT para configurar o script.
 export default defineContentScript(
@@ -55,96 +88,195 @@ export default defineContentScript(
   // Actívase en todas as webs http e https (o permiso xa está no manifesto)
   matches: ['*://*/*'],
 
-  // Cando a páxina xa cargou. A tapa e a espera chegarán co bloqueo.
-  runAt: 'document_idle',
+  // Ao empezar a cargar, antes de que se pinte nada, para que a tapa
+  // chegue a tempo. A análise espera igualmente a que remate o HTML.
+  runAt: 'document_start',
 
   // Só a páxina principal, non os iframes
   allFrames: false,
 
   main(ctx)
   {
-    // Entramos na páxina e comeza a análise.
-    iniciar();
-
-    // Moitas webs cambian de páxina sen recargar (só reescriben o
-    // contido), e entón este script non se volve executar. WXT avisa
-    // deses cambios co evento wxt:locationchange: faise o mesmo ca ao
-    // cargar a páxina.
-    ctx.addEventListener(window, 'wxt:locationchange', () =>
+    // Só as páxinas HTML: un SVG ou un XML abertos directamente non
+    // teñen texto que analizar
+    if (document.contentType !== 'text/html')
     {
-      iniciar();
+      return;
+    }
+
+    // Gardar o contexto e crear o observador. Cada aviso arma o freo.
+    contexto = ctx;
+
+    observador = new MutationObserver(() =>
+    {
+      avisos = avisos + 1;
+      armarFreo();
+    });
+
+    // Se a extensión se actualiza coa pestana aberta, este script
+    // queda sen conexión con ela: deixar de vixiar
+    ctx.onInvalidated(() =>
+    {
+      observando = false;
+      observador.disconnect();
+    });
+
+    // Empezar cando remate o HTML: antes, a páxina está a medio ler
+    ctx.addEventListener(document, 'DOMContentLoaded', () =>
+    {
+      empezar();
     });
   },
 });
 
 
 /**
- * Analiza a páxina e prográmalle os repasos, porque moitas webs cargan
- * parte do contido despois (catálogos, cotas...)
+ * Primeira análise e comezo da vixilancia. A primeira análise vai sen
+ * freo: o HTML acaba de rematar e xa hai algo que ler.
  */
-function iniciar(): void
+function empezar(): void
 {
-  // Cancelar os repasos da páxina anterior que aínda non saltaron.
-  // clearTimeout anula un setTimeout polo número que devolveu ao crealo.
-  for (const repaso of repasosPendentes)
+  observando = true;
+  facerPasada();
+  armarTope();
+
+  // Moitas webs cambian de páxina sen recargar (só reescriben o
+  // contido), e entón este script non se volve executar. WXT avisa
+  // deses cambios co evento wxt:locationchange.
+  contexto.addEventListener(window, 'wxt:locationchange', () =>
   {
-    clearTimeout(repaso);
-  }
+    cambiarDeUrl();
+  });
+}
 
-  repasosPendentes = [];
 
-  // Primeira análise
-  // Buscar os compartimentos da páxina (Shadow DOM), que se len á parte
+/**
+ * Cambio de URL sen recargar. Non se analiza ao momento: o aviso chega
+ * cando empeza a navegación, a miúdo antes de que a web pinte a páxina
+ * nova. Espérase a que se acougue, coma cando chega contido novo.
+ */
+function cambiarDeUrl(): void
+{
+  contadorPasadas = 0;
+  momentoCambioUrl = performance.now();
+
+  // Volver escoitar xa, por se o tope apagara o observador: sen el,
+  // nada alongaría o freo mentres se pinta a páxina nova
+  observando = true;
+
   const compartimentos = buscarCompartimentos();
-  elementosAnalizados = contarElementos(compartimentos);
+  observar(compartimentos);
 
-  // Primeira pasada
-  analizar(1, compartimentos);
+  // Esperar a que se acougue e vixiala outra vez ata o tope
+  armarFreo();
+  armarTope();
+}
 
-  // Programar os repasos. A pasada 1 foi a primeira análise, así que
-  // os repasos son as pasadas 2, 3...
-  for (let i = 0; i < REPASOS_MS.length; i++)
+
+/**
+ * Analiza a páxina e volve observala, porque desde a última vez poden
+ * ter aparecido compartimentos novos ou un <body> novo
+ */
+function facerPasada(): void
+{
+  contadorPasadas = contadorPasadas + 1;
+
+  const compartimentos = buscarCompartimentos();
+  analizar(contadorPasadas, compartimentos);
+  avisos = 0;
+
+  // Despois do tope xa non se volve observar
+  if (observando)
   {
-    const pasada = i + 2;
-    const momento = REPASOS_MS[i];
-
-    // setTimeout executa repasar() cando pase o tempo indicado e
-    // devolve un número para poder cancelalo despois
-    const repaso = window.setTimeout(() =>
-    {
-      repasar(pasada);
-    }, momento);
-
-    repasosPendentes.push(repaso);
+    observar(compartimentos);
   }
 }
 
 
 /**
- * Volve analizar a páxina, pero só se cambiou o número de elementos:
- * se non chegou nada novo, non paga a pena repetir a análise
- *
- * @param pasada - número desta análise (1 a primeira, 2, 3... os repasos)
+ * Escoita os cambios do <body> e dos compartimentos (Shadow DOM). Os
+ * compartimentos obsérvanse á parte porque o que pasa dentro deles non
+ * chega ao <body>. Repetir observe() sobre o mesmo elemento non duplica
+ * os avisos.
  */
-function repasar(pasada: number): void
+function observar(compartimentos: ShadowRoot[]): void
 {
-  const compartimentos = buscarCompartimentos();
-  const elementos = contarElementos(compartimentos);
-
-  if (elementos === elementosAnalizados)
+  // Algunhas webs substitúen o <body> enteiro ao cambiar de páxina:
+  // obsérvase sempre o actual
+  if (document.body !== null)
   {
-    return;
+    observador.observe(document.body, QUE_OBSERVAR);
   }
 
-  elementosAnalizados = elementos;
-  analizar(pasada, compartimentos);
+  for (const compartimento of compartimentos)
+  {
+    observador.observe(compartimento, QUE_OBSERVAR);
+  }
+}
+
+
+/**
+ * Arma o freo. Se xa estaba armado, a espera empeza de novo: a análise
+ * só chega cando pasa FREO_MS sen ningún aviso.
+ */
+function armarFreo(): void
+{
+  if (freo !== null)
+  {
+    clearTimeout(freo);
+  }
+
+  freo = contexto.setTimeout(() =>
+  {
+    freo = null;
+    facerPasada();
+  }, FREO_MS);
+}
+
+
+/**
+ * Arma o tope. Se xa estaba armado, a conta empeza de novo.
+ */
+function armarTope(): void
+{
+  if (tope !== null)
+  {
+    clearTimeout(tope);
+  }
+
+  tope = contexto.setTimeout(() =>
+  {
+    tope = null;
+    deixarDeVixiar();
+  }, TOPE_MS);
+}
+
+
+/**
+ * Apaga o observador ao cumprirse o tope. Se o freo tiña unha análise
+ * pendente, faise agora, para non perder o último contido que chegou.
+ */
+function deixarDeVixiar(): void
+{
+  // Primeiro marcar que xa non se vixía, para que a última análise non
+  // volva acender o observador
+  observando = false;
+  observador.disconnect();
+
+  if (freo !== null)
+  {
+    clearTimeout(freo);
+    freo = null;
+    facerPasada();
+  }
 }
 
 
 /**
  * Le a páxina, busca as expresións das listas e mostra o resultado
  *
- * @param pasada - número desta análise (1 a primeira, 2, 3... os repasos)
+ * @param pasada - número desta análise (1 a primeira despois de cargar
+ *   ou de cambiar de URL, 2, 3... as que veñen despois)
  * @param compartimentos - os compartimentos (Shadow DOM) da páxina, xa
  *   buscados con buscarCompartimentos()
  */
@@ -251,6 +383,17 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
     console.groupEnd();
 
     console.log(`Texto lido: ${textoOrixinal.length} caracteres - Tempo: ${duracion.toFixed(1)} ms`);
+    // Momento da análise: desde que se abriu a páxina e, se cambiou de
+    // URL sen recargar, tamén desde ese cambio
+    let momento = `${Math.round(inicio)} ms desde que se abriu a páxina`;
+
+    if (momentoCambioUrl !== null)
+    {
+      const desdeCambio = inicio - momentoCambioUrl;
+      momento = momento + ` (${Math.round(desdeCambio)} ms desde o cambio de URL)`;
+    }
+
+    console.log(`Avisos desde a pasada anterior: ${avisos} - Momento: ${momento}`);
     console.groupEnd();
 
     // O resultado tamén se garda na páxina, no atributo data-foradexogo
