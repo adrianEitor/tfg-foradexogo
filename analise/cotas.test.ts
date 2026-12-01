@@ -43,9 +43,9 @@ const CASOS =
     esperado: false,
   },
   {
-    motivo: 'cun só decimal conta',
+    motivo: 'cun só decimal non conta (valoracións)',
     texto: '1.5',
-    esperado: true,
+    esperado: false,
   },
   {
     motivo: 'con tres decimais conta',

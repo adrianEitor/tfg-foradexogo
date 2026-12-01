@@ -5,11 +5,12 @@
 //   ^          o texto empeza aquí
 //   \d{1,4}    de 1 a 4 cifras (1, 14, 1000)
 //   [.,]       punto ou coma decimal
-//   \d{1,3}    de 1 a 3 cifras decimais (1.5, 1.85, 1.715)
+//   \d{2,3}    2 ou 3 cifras decimais, as que adoitan levar as cotas
+//              (1.85, 1.715)
 //   $          o texto remata aquí: non pode levar nada máis (%, €)
 // Ollo: un número con punto de miles («2.500», co € noutro elemento)
 // tamén pasa por cota. Por iso fan falta varias cotas con clic.
-const FORMA_COTA = /^\d{1,4}[.,]\d{1,3}$/;
+const FORMA_COTA = /^\d{1,4}[.,]\d{2,3}$/;
 
 // Límites dunha cota
 const COTA_MINIMA = 1.01;
