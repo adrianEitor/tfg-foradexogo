@@ -28,7 +28,7 @@
 % Notas en vermello que se ven no PDF: o que cambiará na fase seguinte.
 % Uso: \pendente{texto}. Antes da entrega, buscar \pendente e borralas todas.
 \usepackage{xcolor}
-\newcommand{\pendente}[1]{\textcolor{red}{[Pendente seguinte fase: #1]}}
+\newcommand{\pendente}[1]{\textcolor{red}{[Pendente: #1]}}
 
 % --- Figuras con TikZ ---
 % Os diagramas debúxanse con TikZ. Os estilos defínense aquí unha soa vez
@@ -72,8 +72,10 @@
 
 % --- Dominios e ficheiros: como \texttt, pero pártense ao final da liña ---
 % Dentro non se escapa nada. Non usalos en \caption nin con tiles ou ñ.
+% Os dominios pártense nos puntos; os ficheiros nunca se parten e pasan
+% enteiros á liña seguinte.
 \DeclareUrlCommand\dominio{\urlstyle{tt}}
-\DeclareUrlCommand\ficheiro{\urlstyle{tt}}
+\DeclareUrlCommand\ficheiro{\urlstyle{tt}\def\UrlBreaks{}\def\UrlBigBreaks{}}
 
 % Permite abrir algo máis os espazos para que as palabras longas non saian da marxe.
 \setlength{\emergencystretch}{2em}
