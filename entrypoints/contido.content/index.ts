@@ -557,7 +557,7 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): Resultado
   //    non o texto normalizado
   const cotas = contarCotas(compartimentos);
 
-  // 5. Ver se a páxina se declara noticia: restará na puntuación
+  // 5. Ver se a páxina se declara noticia ou medio: restará na puntuación
   const bloquesDatos = extraerDatosBuscadores();
   const noticia = eNoticia(bloquesDatos);
 
@@ -619,11 +619,11 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): Resultado
 
     if (noticia)
     {
-      console.log('Noticia: si (xa restada da funcionalidade)');
+      console.log('Noticia ou medio: si (xa restada da funcionalidade)');
     }
     else
     {
-      console.log('Noticia: non');
+      console.log('Noticia ou medio: non');
     }
 
     console.groupEnd();

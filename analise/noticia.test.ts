@@ -42,6 +42,16 @@ const CASOS =
     esperado: false,
   },
   {
+    motivo: 'portada dun medio: NewsMediaOrganization',
+    bloques: ['{"@type": ["WebSite", "NewsMediaOrganization"]}'],
+    esperado: true,
+  },
+  {
+    motivo: 'Organization non é medio (póñeno tamén os operadores)',
+    bloques: ['{"@type": "Organization"}'],
+    esperado: false,
+  },
+  {
     motivo: 'outros tipos non son noticia',
     bloques: ['{"@type": "FAQPage"}', '{"@type": "BreadcrumbList"}'],
     esperado: false,

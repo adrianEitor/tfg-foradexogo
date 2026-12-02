@@ -1,13 +1,22 @@
-// Recoñece as páxinas que se declaran como noticia.
+// Recoñece as páxinas que se declaran como noticia ou como medio de
+// comunicación.
 //
-// Os medios describen os seus artigos para os buscadores cuns bloques
-// de datos (JSON-LD) dentro da páxina. Nas noticias, o tipo é
-// NewsArticle (https://schema.org/NewsArticle). Non vale o tipo Article:
+// Os medios describen as súas páxinas para os buscadores cuns bloques
+// de datos (JSON-LD). Nos artigos, o tipo é NewsArticle
+// (https://schema.org/NewsArticle). As portadas non son artigos: nelas
+// o medio declárase NewsMediaOrganization
+// (https://schema.org/NewsMediaOrganization). Non vale o tipo Article:
 // moitas webs de afiliados póñeno en todas as súas páxinas.
 
 
+// Tipos que contan. Valen tamén os máis concretos (OpinionNewsArticle...)
+// e a forma longa (https://schema.org/NewsArticle): todos rematan igual.
+const TIPOS_DE_MEDIO = ['NewsArticle', 'NewsMediaOrganization'];
+
+
 /**
- * Di se algún dos bloques JSON-LD da páxina declara unha noticia
+ * Di se algún dos bloques JSON-LD da páxina declara unha noticia ou un
+ * medio de comunicación
  *
  * @param bloques - o texto de cada bloque JSON-LD, sen converter
  */
@@ -88,9 +97,7 @@ function haiNoticiaDentro(valor: unknown): boolean
 
 
 /**
- * O tipo pode ser un texto ou unha lista de textos. Valen tamén os tipos
- * de noticia máis concretos (OpinionNewsArticle...) e a forma longa
- * (https://schema.org/NewsArticle): todos rematan en NewsArticle.
+ * O tipo pode ser un texto ou unha lista de textos
  *
  * @param tipo - o valor do campo `@type`
  */
@@ -98,17 +105,34 @@ function eTipoNoticia(tipo: unknown): boolean
 {
   if (typeof tipo === 'string')
   {
-    return tipo.endsWith('NewsArticle');
+    return remataEnTipoDeMedio(tipo);
   }
 
   if (Array.isArray(tipo))
   {
     for (const elemento of tipo)
     {
-      if (typeof elemento === 'string' && elemento.endsWith('NewsArticle'))
+      if (typeof elemento === 'string' && remataEnTipoDeMedio(elemento))
       {
         return true;
       }
+    }
+  }
+
+  return false;
+}
+
+
+/**
+ * Di se o texto remata nalgún dos tipos de TIPOS_DE_MEDIO
+ */
+function remataEnTipoDeMedio(texto: string): boolean
+{
+  for (const final of TIPOS_DE_MEDIO)
+  {
+    if (texto.endsWith(final))
+    {
+      return true;
     }
   }
 

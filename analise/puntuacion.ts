@@ -26,8 +26,8 @@
 //
 // En resumo: bloquéase se unha parte é forte e a outra polo menos
 // débil. Sen tema ou sen funcionalidade nunca se bloquea, e débil +
-// débil non chega. Nunha noticia, a funcionalidade baixa un punto antes
-// de decidir.
+// débil non chega. Nunha noticia ou na páxina dun medio, a
+// funcionalidade baixa un punto antes de decidir.
 
 
 // Puntos de cada nivel
@@ -63,7 +63,7 @@ export interface Sinais
   nomesInternos: string[];       // débil
   cotasConClic: number;          // forte se chegan ao mínimo
 
-  // Resta: a páxina declárase noticia
+  // Resta: a páxina declárase noticia ou medio
   noticia: boolean;
 }
 
@@ -117,10 +117,11 @@ export function puntuar(sinais: Sinais): Puntuacion
   // O valor de funcionalidade pode cambiar no seguinte paso.
   let funcionalidade = puntosDasSinais(funcionalidadeForte, funcionalidadeDebil);
 
-  // 3. Nunha noticia, o que parece funcionalidade adoita ser publicidade
-  //    (un recadro de cotas, un botón «Apostar»): baixa un punto. Baixa a
-  //    funcionalidade e non o tema para que unha web de xogo que se
-  //    declare noticia siga bloqueándose se ten cotas ou botóns fortes.
+  // 3. Nunha noticia ou na páxina dun medio, o que parece funcionalidade
+  //    adoita ser publicidade (un recadro de cotas, un botón «Apostar»):
+  //    baixa un punto. Baixa a funcionalidade e non o tema para que unha
+  //    web de xogo que se declare noticia ou medio siga bloqueándose se
+  //    ten cotas ou botóns fortes.
   if (sinais.noticia && funcionalidade > 0)
   {
     funcionalidade = funcionalidade - 1;
