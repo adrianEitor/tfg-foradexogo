@@ -20,13 +20,15 @@ export default defineConfig(
     // cambiar todos os teus datos dos sitios web".
     host_permissions: ['*://*/*'],
 
-    // A páxina de bloqueo ten que ser accesible desde as webs: se non,
-    // Chrome non deixa que unha regra redirixa a ela. Consecuencia: unha
-    // web pode comprobar se a extensión está instalada intentando cargala.
+    // A páxina de bloqueo e a icona da tapa teñen que ser accesibles
+    // desde as webs: a páxina, porque se non Chrome non deixa que unha
+    // regra redirixa a ela; a icona, porque se mostra dentro da web.
+    // Consecuencia: unha web pode comprobar se a extensión está
+    // instalada intentando cargalas.
     web_accessible_resources:
     [
       {
-        resources: ['bloqueo.html'],
+        resources: ['bloqueo.html', 'icon/96.png'],
         matches: ['*://*/*'],
       },
     ],

@@ -8,8 +8,12 @@
 // Cada análise mira a URL e le o texto, os botóns, as cotas, os nomes
 // internos e os datos para buscadores, busca neles as expresións das
 // listas, puntúa a páxina e, polo momento, en modo desenvolvemento
-// mostra na consola o resultado. A tapa e o bloqueo engadiranse despois
-// sobre esta mesma base.
+// mostra na consola o resultado.
+//
+// Mentres chega a primeira análise que le texto, a páxina vai tapada
+// (tapa.ts): se non parece de xogo (sen tema), destápase ao momento; se
+// parece, a tapa mantense ata o tempo máximo, por se chega o que falta
+// para bloqueala. O bloqueo engadirase despois sobre esta mesma base.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';    // declara o script para WXT
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';  // tipo do contexto de WXT
@@ -29,6 +33,15 @@ import {                                                                  // sin
 } from '@/analise/url';
 import { eNoticia } from '@/analise/noticia';                            // páxinas que se declaran noticia
 import { puntuar, LIMITE } from '@/analise/puntuacion';                  // decisión final
+import type { Puntuacion } from '@/analise/puntuacion';                  // resultado dunha análise
+import {                                                                  // tapa mentres se analiza
+  TEMPO_TAPA_MS,
+  tapar,
+  mostrarMensaxe,
+  destapar,
+  estaTapada,
+  haiMensaxe,
+} from './tapa';
 import {                                                                  // lectura da páxina
   buscarCompartimentos,
   extraerTexto,
@@ -76,10 +89,12 @@ let momentoCambioUrl: number | null = null;
 // do tope, para que esta non volva acender o observador.
 let observando = false;
 
-// Temporizadores pendentes do freo e do tope, ou null se non hai.
+// Temporizadores pendentes do freo, do tope e do fin da tapa, ou null
+// se non hai.
 // clearTimeout cancélaos polo número que devolveu setTimeout.
 let freo: number | null = null;
 let tope: number | null = null;
+let finTapa: number | null = null;
 
 
 // Ferramenta de WXT para configurar o script.
@@ -104,9 +119,21 @@ export default defineContentScript(
       return;
     }
 
-    // Gardar o contexto e crear o observador. Cada aviso arma o freo.
     contexto = ctx;
 
+    // Tapar xa, antes de que se pinte nada. O tempo máximo conta desde
+    // que empezou a cargar: se xa pasou (un servidor moi lento), non se
+    // tapa.
+    const tempoRestante = TEMPO_TAPA_MS - performance.now();
+
+    if (tempoRestante > 0)
+    {
+      tapar();
+      rexistrarTapa('posta');
+      armarFinTapa(tempoRestante);
+    }
+
+    // Crear o observador. Cada aviso arma o freo.
     observador = new MutationObserver(() =>
     {
       avisos = avisos + 1;
@@ -114,11 +141,12 @@ export default defineContentScript(
     });
 
     // Se a extensión se actualiza coa pestana aberta, este script
-    // queda sen conexión con ela: deixar de vixiar
+    // queda sen conexión con ela: deixar de vixiar e destapar
     ctx.onInvalidated(() =>
     {
       observando = false;
       observador.disconnect();
+      quitarTapa('extensión actualizada');
     });
 
     // Empezar cando remate o HTML: antes, a páxina está a medio ler
@@ -154,6 +182,9 @@ function empezar(): void
  * Cambio de URL sen recargar. Non se analiza ao momento: o aviso chega
  * cando empeza a navegación, a miúdo antes de que a web pinte a páxina
  * nova. Espérase a que se acougue, coma cando chega contido novo.
+ * Non se volve tapar: o aviso tamén chega cos enlaces dentro da páxina
+ * (#) e coas webs que cambian a URL ao baixar, e taparía unha páxina
+ * que se está a ler.
  */
 function cambiarDeUrl(): void
 {
@@ -181,8 +212,22 @@ function facerPasada(): void
 {
   contadorPasadas = contadorPasadas + 1;
 
-  const compartimentos = buscarCompartimentos();
-  analizar(contadorPasadas, compartimentos);
+  // Se a análise falla, a páxina non pode quedar tapada: quítase a tapa
+  // e déixase o erro na consola
+  let compartimentos: ShadowRoot[] = [];
+
+  try
+  {
+    compartimentos = buscarCompartimentos();
+    const resultado = analizar(contadorPasadas, compartimentos);
+    decidirTapa(resultado);
+  }
+  catch (erro)
+  {
+    console.error('[ForaDeXogo] Erro na análise:', erro);
+    quitarTapa('erro na análise');
+  }
+
   avisos = 0;
 
   // Despois do tope xa non se volve observar
@@ -263,6 +308,15 @@ function deixarDeVixiar(): void
   observando = false;
   observador.disconnect();
 
+  adiantarFreo();
+}
+
+
+/**
+ * Se o freo ten unha análise pendente, faina xa en vez de esperar
+ */
+function adiantarFreo(): void
+{
   if (freo !== null)
   {
     clearTimeout(freo);
@@ -273,15 +327,111 @@ function deixarDeVixiar(): void
 
 
 /**
- * Le a páxina, busca as expresións das listas e mostra o resultado
+ * Decide que facer coa tapa na primeira análise que le texto: sen tema
+ * quítase xa; con tema mantense ata o tempo máximo, coa mensaxe, por se
+ * chega o que falta para bloquear. As análises seguintes xa non a tocan.
+ */
+function decidirTapa(resultado: Resultado): void
+{
+  // Sen tapa, ou xa decidida por unha análise anterior: nada que facer
+  if (!estaTapada() || haiMensaxe())
+  {
+    return;
+  }
+
+  // Unha páxina aínda sen texto (a web constrúea despois) non di se é
+  // de xogo: decide a seguinte análise que lea algo, ou o tempo máximo
+  if (resultado.caracteres === 0)
+  {
+    return;
+  }
+
+  if (resultado.puntuacion.tema === 0)
+  {
+    quitarTapa('sen tema');
+  }
+  else
+  {
+    mostrarMensaxe();
+    rexistrarTapa('mantida, con mensaxe');
+  }
+}
+
+
+/**
+ * Arma o fin da tapa. Ao cumprirse o tempo máximo, faise antes a
+ * análise que tiña pendente o freo, para decidir co contido máis novo.
+ */
+function armarFinTapa(espera: number): void
+{
+  finTapa = contexto.setTimeout(() =>
+  {
+    finTapa = null;
+    adiantarFreo();
+    quitarTapa('tempo máximo');
+  }, espera);
+}
+
+
+/**
+ * Quita a tapa, se está posta, e cancela o seu fin
+ *
+ * @param motivo - por que se quita, para a consola
+ */
+function quitarTapa(motivo: string): void
+{
+  if (!estaTapada())
+  {
+    return;
+  }
+
+  if (finTapa !== null)
+  {
+    clearTimeout(finTapa);
+    finTapa = null;
+  }
+
+  destapar();
+  rexistrarTapa(`quitada (${motivo})`);
+}
+
+
+/**
+ * Mostra na consola que lle pasa á tapa e cando, só en modo
+ * desenvolvemento, para medir canto dura
+ */
+function rexistrarTapa(que: string): void
+{
+  if (import.meta.env.DEV)
+  {
+    console.log(`[ForaDeXogo] Tapa ${que} aos ${Math.round(performance.now())} ms desde que se abriu a páxina`);
+  }
+}
+
+
+/**
+ * Resultado dunha análise: a puntuación e cantos caracteres de texto
+ * se leron
+ */
+interface Resultado
+{
+  puntuacion: Puntuacion;
+  caracteres: number;
+}
+
+
+/**
+ * Le a páxina, busca as expresións das listas, mostra o resultado e
+ * devolve a puntuación e cantos caracteres leu
  *
  * @param pasada - número desta análise (1 a primeira despois de cargar
  *   ou de cambiar de URL, 2, 3... as que veñen despois)
  * @param compartimentos - os compartimentos (Shadow DOM) da páxina, xa
  *   buscados con buscarCompartimentos()
  */
-function analizar(pasada: number, compartimentos: ShadowRoot[]): void
+function analizar(pasada: number, compartimentos: ShadowRoot[]): Resultado
 {
+
   // performance.now() dá o tempo en milisegundos: serve para medir
   // canto tarda a análise
   const inicio = performance.now();
@@ -315,7 +465,8 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
   const bloquesDatos = extraerDatosBuscadores();
   const noticia = eNoticia(bloquesDatos);
 
-  // 6. Puntuar e decidir. Por agora só se mostra: o bloqueo chegará despois.
+  // 6. Puntuar e decidir. A decisión aínda non bloquea: o bloqueo
+  //    chegará despois.
   const puntuacion = puntuar(
   {
     palabrasDominio: palabrasDominio,
@@ -421,6 +572,11 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): void
 
     document.documentElement.dataset.foradexogo = JSON.stringify(resumo);
   }
+
+  return {
+    puntuacion: puntuacion,
+    caracteres: textoOrixinal.length,
+  };
 }
 
 
