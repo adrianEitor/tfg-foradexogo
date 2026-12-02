@@ -1,6 +1,7 @@
 // Páxina de bloqueo. Chega aquí por dúas vías:
 //   - as regras estáticas (scripts/build_rules.py), con ?fonte=
-//   - no futuro, o bloqueo por contido, con ?url= (fase 2)
+//   - o bloqueo por contido (entrypoints/contido.content), con
+//     ?fonte=contido e ?url=
 // Os dous parámetros son opcionais: sen eles, a páxina mostra só o
 // texto xeral.
 
@@ -13,6 +14,7 @@ const TEXTOS_FONTE = new Map<string, string>(
     ['dgoj', 'Esta web é dun operador de xogo autorizado en España.'],
     ['hagezi', 'Esta web está nunha lista pública de webs de xogo.'],
     ['marcas', 'O nome desta web está relacionado cunha marca de xogo coñecida.'],
+    ['contido', 'Esta páxina foi detectada como unha web de xogo polo seu contido.'],
   ],
 );
 

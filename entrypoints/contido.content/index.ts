@@ -7,15 +7,17 @@
 //
 // Cada análise mira a URL e le o texto, os botóns, as cotas, os nomes
 // internos e os datos para buscadores, busca neles as expresións das
-// listas, puntúa a páxina e, polo momento, en modo desenvolvemento
-// mostra na consola o resultado.
+// listas e puntúa a páxina. Se a puntuación chega ao límite, a páxina
+// substitúese pola de bloqueo. En modo desenvolvemento, ademais,
+// móstrase na consola o resultado de cada análise.
 //
 // Mentres chega a primeira análise que le texto, a páxina vai tapada
 // (tapa.ts): se non parece de xogo (sen tema), destápase ao momento; se
 // parece, a tapa mantense ata o tempo máximo, por se chega o que falta
-// para bloqueala. O bloqueo engadirase despois sobre esta mesma base.
+// para bloqueala.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';    // declara o script para WXT
+import { browser } from 'wxt/browser';                                    // dirección da páxina de bloqueo
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';  // tipo do contexto de WXT
 import { normalizar } from '@/analise/normalizar';                        // mesma forma ca as listas
 import { buscarExpresions } from '@/analise/buscar';                      // busca de expresións
@@ -95,6 +97,10 @@ let observando = false;
 let freo: number | null = null;
 let tope: number | null = null;
 let finTapa: number | null = null;
+
+// Se a páxina xa se está a bloquear. Desde ese momento non se volve
+// vixiar nin se quita a tapa: a páxina vaise.
+let bloqueada = false;
 
 
 // Ferramenta de WXT para configurar o script.
@@ -188,6 +194,13 @@ function empezar(): void
  */
 function cambiarDeUrl(): void
 {
+  // A propia redirección á páxina de bloqueo tamén avisa dun cambio de
+  // URL: se xa se está a bloquear, non hai que volver vixiar
+  if (bloqueada)
+  {
+    return;
+  }
+
   contadorPasadas = 0;
   momentoCambioUrl = performance.now();
 
@@ -220,7 +233,17 @@ function facerPasada(): void
   {
     compartimentos = buscarCompartimentos();
     const resultado = analizar(contadorPasadas, compartimentos);
-    decidirTapa(resultado);
+
+    // Se hai que bloquear, vaise xa á páxina de bloqueo, sen mostrar
+    // antes a mensaxe da tapa
+    if (resultado.puntuacion.bloquear)
+    {
+      bloquear();
+    }
+    else
+    {
+      decidirTapa(resultado);
+    }
   }
   catch (erro)
   {
@@ -359,6 +382,60 @@ function decidirTapa(resultado: Resultado): void
 
 
 /**
+ * Deixa de vixiar a páxina e substitúea pola de bloqueo. A tapa non se
+ * quita, para que a web non se vexa mentres se cambia de páxina.
+ * location.replace substitúe a páxina no historial: ao ir atrás non se
+ * volve á web bloqueada.
+ */
+function bloquear(): void
+{
+  bloqueada = true;
+
+  // Parar a vixilancia e os temporizadores: xa non fai falta analizar máis
+  observando = false;
+  observador.disconnect();
+
+  if (freo !== null)
+  {
+    clearTimeout(freo);
+    freo = null;
+  }
+
+  if (tope !== null)
+  {
+    clearTimeout(tope);
+    tope = null;
+  }
+
+  if (finTapa !== null)
+  {
+    clearTimeout(finTapa);
+    finTapa = null;
+  }
+
+  // Á páxina de bloqueo pásase só a orixe (https://dominio), nunca a URL
+  // enteira: a ruta e a busca poden levar datos persoais e quedarían no
+  // historial
+  const parametros = new URLSearchParams(
+  {
+    fonte: 'contido',
+    url: location.origin,
+  });
+
+  // getURL dá a dirección dentro da extensión (chrome-extension://...).
+  // Unha ruta relativa levaría a unha páxina da propia web.
+  const destino = browser.runtime.getURL('/bloqueo.html') + '?' + parametros.toString();
+
+  if (import.meta.env.DEV)
+  {
+    console.log(`[ForaDeXogo] Bloqueo aos ${Math.round(performance.now())} ms desde que se abriu a páxina`);
+  }
+
+  location.replace(destino);
+}
+
+
+/**
  * Arma o fin da tapa. Ao cumprirse o tempo máximo, faise antes a
  * análise que tiña pendente o freo, para decidir co contido máis novo.
  */
@@ -380,7 +457,8 @@ function armarFinTapa(espera: number): void
  */
 function quitarTapa(motivo: string): void
 {
-  if (!estaTapada())
+  // Se se está a bloquear, a tapa queda ata que chega a páxina de bloqueo
+  if (!estaTapada() || bloqueada)
   {
     return;
   }
@@ -465,8 +543,7 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): Resultado
   const bloquesDatos = extraerDatosBuscadores();
   const noticia = eNoticia(bloquesDatos);
 
-  // 6. Puntuar e decidir. A decisión aínda non bloquea: o bloqueo
-  //    chegará despois.
+  // 6. Puntuar e decidir. Quen bloquea é facerPasada(), co resultado.
   const puntuacion = puntuar(
   {
     palabrasDominio: palabrasDominio,

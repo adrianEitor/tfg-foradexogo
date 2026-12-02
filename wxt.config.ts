@@ -15,14 +15,15 @@ export default defineConfig(
 
     // Permiso sobre todas as webs http e https. As regras "redirect"
     // necesítano para levar á páxina de bloqueo (as "block" non), e a
-    // fase 2 tamén o necesitará para analizar o contido das páxinas.
+    // análise do contido, para ler as páxinas.
     // Por iso Chrome avisa ao instalar de que a extensión "pode ler e
     // cambiar todos os teus datos dos sitios web".
     host_permissions: ['*://*/*'],
 
     // A páxina de bloqueo e a icona da tapa teñen que ser accesibles
     // desde as webs: a páxina, porque se non Chrome non deixa que unha
-    // regra redirixa a ela; a icona, porque se mostra dentro da web.
+    // regra nin a análise do contido leven a ela; a icona, porque se
+    // mostra dentro da web.
     // Consecuencia: unha web pode comprobar se a extensión está
     // instalada intentando cargalas.
     web_accessible_resources:
