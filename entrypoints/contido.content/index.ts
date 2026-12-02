@@ -1,7 +1,7 @@
 // Análise do contido das páxinas.
 //
 // O script entra cando a páxina empeza a cargar. Ao rematar o HTML
-// analízaa por primeira vez e despois vixíaa: cada vez que chega
+// analízaa por primeira vez e despois contrólaa: cada vez que chega
 // contido novo e a páxina leva un momento sen cambiar, volve analizala.
 // Faise o mesmo cando a web cambia de URL sen recargar.
 //
@@ -11,10 +11,10 @@
 // substitúese pola de bloqueo. En modo desenvolvemento, ademais,
 // móstrase na consola o resultado de cada análise.
 //
-// Mentres chega a primeira análise que le texto, a páxina vai tapada
-// (tapa.ts): se non parece de xogo (sen tema), destápase ao momento; se
-// parece, a tapa mantense ata o tempo máximo, por se chega o que falta
-// para bloqueala.
+// Mentres chega a primeira análise que le algún carácter, a páxina vai
+// tapada (tapa.ts): se non parece de xogo (sen tema), destápase ao
+// momento; se parece, a tapa mantense ata o tempo máximo, por se chega
+// o que falta para bloqueala.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';    // declara o script para WXT
 import { browser } from 'wxt/browser';                                    // dirección da páxina de bloqueo
@@ -62,19 +62,22 @@ const FREO_MS = 500;
 // de URL, porque algunhas webs non deixan de cambiar nunca.
 const TOPE_MS = 30000;
 
-// Que cambios se escoitan: elementos que entran ou saen, en todo o que
-// hai dentro. Os cambios só de texto non, porque os marcadores en
-// directo cambian varias veces por segundo.
+// Obsérvanse os elementos que se engaden ou se quitan da páxina. Os
+// cambios dentro dun texto que xa está non, porque hai webs que cambian
+// textos continuamente e a páxina analizaríase sen parar.
 const QUE_OBSERVAR: MutationObserverInit =
 {
-  childList: true,
-  subtree: true,
+  childList: true,   // elementos que se engaden ou se quitan
+  subtree: true,     // en calquera parte, non só nos fillos directos
 };
 
-// Contexto de WXT e observador. Créanse en main(): fóra del non hai
-// navegador cando WXT le este ficheiro ao construír a extensión.
-// Os temporizadores do contexto páranse sós se a extensión se
-// actualiza coa pestana aberta.
+// O contexto e o observador créanse dentro de main(). Ao construír a
+// extensión, WXT só le de aquí a configuración de abaixo (en que webs
+// entra o script e cando) para o manifesto; main() execútase despois,
+// en cada páxina, que é onde existe o observador.
+// O contexto serve para cando a extensión se actualiza, se recarga ou
+// se desactiva coa pestana aberta: o script vello queda na páxina, e
+// os temporizadores do contexto páranse sós para que deixe de traballar.
 let contexto: ContentScriptContext;
 let observador: MutationObserver;
 
@@ -91,17 +94,17 @@ let momentoCambioUrl: number | null = null;
 // do tope, para que esta non volva acender o observador.
 let observando = false;
 
-// Temporizadores pendentes do freo, do tope e do fin da tapa, ou null
-// se non hai.
-// clearTimeout cancélaos polo número que devolveu setTimeout.
+// Temporizadores pendentes do freo, do tope e do fin da tapa. Cada un
+// garda o número que devolve setTimeout, para poder cancelalo con
+// clearTimeout; null se non hai ningún pendente.
 let freo: number | null = null;
 let tope: number | null = null;
 let finTapa: number | null = null;
 
 // Se a páxina xa se está a bloquear. Desde ese momento non se volve
-// vixiar nin se quita a tapa: a páxina vaise.
+// vixiar nin se quita a tapa, porque a páxina vai ser substituída pola
+// de bloqueo.
 let bloqueada = false;
-
 
 // Ferramenta de WXT para configurar o script.
 export default defineContentScript(
@@ -116,6 +119,7 @@ export default defineContentScript(
   // Só a páxina principal, non os iframes
   allFrames: false,
 
+  // Código que executa o content script unha vez en cada páxina.
   main(ctx)
   {
     // Só as páxinas HTML: un SVG ou un XML abertos directamente non
@@ -130,24 +134,29 @@ export default defineContentScript(
     // Tapar xa, antes de que se pinte nada. O tempo máximo conta desde
     // que empezou a cargar: se xa pasou (un servidor moi lento), non se
     // tapa.
+    // performance.now() dá o tempo en milisegundos desde que se empezou
+    // a cargar a páxina
     const tempoRestante = TEMPO_TAPA_MS - performance.now();
 
     if (tempoRestante > 0)
     {
       tapar();
+
+      // Só para depuración.
       rexistrarTapa('posta');
-      armarFinTapa(tempoRestante);
+
+      // Quítase a tapa ao tempo máximo.
+      programarFinTapa(tempoRestante);
     }
 
-    // Crear o observador. Cada aviso arma o freo.
+    // Crear o observador. Cada aviso programa o freo.
     observador = new MutationObserver(() =>
     {
       avisos = avisos + 1;
-      armarFreo();
+      programarFreo();
     });
 
-    // Se a extensión se actualiza coa pestana aberta, este script
-    // queda sen conexión con ela: deixar de vixiar e destapar
+    // Por se se perde a conexión coa extensión: deixar de vixiar e destapar
     ctx.onInvalidated(() =>
     {
       observando = false;
@@ -155,7 +164,8 @@ export default defineContentScript(
       quitarTapa('extensión actualizada');
     });
 
-    // Empezar cando remate o HTML: antes, a páxina está a medio ler
+    // Empezar a analizar cando remate o HTML: antes, a páxina está a
+    // medio ler
     ctx.addEventListener(document, 'DOMContentLoaded', () =>
     {
       empezar();
@@ -165,18 +175,20 @@ export default defineContentScript(
 
 
 /**
- * Primeira análise e comezo da vixilancia. A primeira análise vai sen
- * freo: o HTML acaba de rematar e xa hai algo que ler.
+ * Primeira análise e comezo da monitorización. A primeira análise vai
+ * sen freo: o HTML acaba de rematar e xa hai algo que ler.
  */
 function empezar(): void
 {
   observando = true;
   facerPasada();
-  armarTope();
+  programarTope();
 
   // Moitas webs cambian de páxina sen recargar (só reescriben o
   // contido), e entón este script non se volve executar. WXT avisa
   // deses cambios co evento wxt:locationchange.
+  // Antes non hai nada que reiniciar, por iso se rexistra aquí e non
+  // en main()
   contexto.addEventListener(window, 'wxt:locationchange', () =>
   {
     cambiarDeUrl();
@@ -187,7 +199,7 @@ function empezar(): void
 /**
  * Cambio de URL sen recargar. Non se analiza ao momento: o aviso chega
  * cando empeza a navegación, a miúdo antes de que a web pinte a páxina
- * nova. Espérase a que se acougue, coma cando chega contido novo.
+ * nova. Espérase a que se estabilice, coma cando chega contido novo.
  * Non se volve tapar: o aviso tamén chega cos enlaces dentro da páxina
  * (#) e coas webs que cambian a URL ao baixar, e taparía unha páxina
  * que se está a ler.
@@ -195,25 +207,25 @@ function empezar(): void
 function cambiarDeUrl(): void
 {
   // A propia redirección á páxina de bloqueo tamén avisa dun cambio de
-  // URL: se xa se está a bloquear, non hai que volver vixiar
+  // URL: se xa se está a bloquear, non hai que volver controlar
   if (bloqueada)
   {
     return;
   }
 
+  // Só para depuración.
   contadorPasadas = 0;
   momentoCambioUrl = performance.now();
 
-  // Volver escoitar xa, por se o tope apagara o observador: sen el,
-  // nada alongaría o freo mentres se pinta a páxina nova
+  // Volver controlar, por se o tope apagara o observador: sen el, a
+  // páxina nova analizaríase só unha vez
   observando = true;
-
   const compartimentos = buscarCompartimentos();
   observar(compartimentos);
 
-  // Esperar a que se acougue e vixiala outra vez ata o tope
-  armarFreo();
-  armarTope();
+  // Esperar a que se estabilice e vixiala outra vez ata o tope
+  programarFreo();
+  programarTope();
 }
 
 
@@ -223,6 +235,7 @@ function cambiarDeUrl(): void
  */
 function facerPasada(): void
 {
+  // Só para depuración.
   contadorPasadas = contadorPasadas + 1;
 
   // Se a análise falla, a páxina non pode quedar tapada: quítase a tapa
@@ -247,13 +260,18 @@ function facerPasada(): void
   }
   catch (erro)
   {
+    // Depuración.
     console.error('[ForaDeXogo] Erro na análise:', erro);
+
+    // Se a extensión falla, o usuario navega normal
     quitarTapa('erro na análise');
   }
 
+  // Só para depuración.
   avisos = 0;
 
-  // Despois do tope xa non se volve observar
+  // Volver observar, por se apareceron compartimentos novos ou un
+  // <body> novo. Despois do tope ou dun bloqueo, xa non.
   if (observando)
   {
     observar(compartimentos);
@@ -284,10 +302,10 @@ function observar(compartimentos: ShadowRoot[]): void
 
 
 /**
- * Arma o freo. Se xa estaba armado, a espera empeza de novo: a análise
- * só chega cando pasa FREO_MS sen ningún aviso.
+ * Programa o freo. Se xa estaba programado, a espera empeza de novo:
+ * a análise só chega cando pasa FREO_MS sen ningún aviso.
  */
-function armarFreo(): void
+function programarFreo(): void
 {
   if (freo !== null)
   {
@@ -303,9 +321,9 @@ function armarFreo(): void
 
 
 /**
- * Arma o tope. Se xa estaba armado, a conta empeza de novo.
+ * Programa o tope. Se xa estaba programado, a conta empeza de novo.
  */
-function armarTope(): void
+function programarTope(): void
 {
   if (tope !== null)
   {
@@ -436,10 +454,10 @@ function bloquear(): void
 
 
 /**
- * Arma o fin da tapa. Ao cumprirse o tempo máximo, faise antes a
+ * Programa o fin da tapa. Ao cumprirse o tempo máximo, faise antes a
  * análise que tiña pendente o freo, para decidir co contido máis novo.
  */
-function armarFinTapa(espera: number): void
+function programarFinTapa(espera: number): void
 {
   finTapa = contexto.setTimeout(() =>
   {
