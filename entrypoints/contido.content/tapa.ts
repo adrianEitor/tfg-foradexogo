@@ -65,6 +65,20 @@ let estiloMensaxe: HTMLStyleElement | null = null;
 
 
 /**
+ * Crea un <style> co CSS dado e méteo en <html>, porque ao empezar a
+ * cargar aínda non hai <head>
+ */
+function engadirEstilo(css: string): HTMLStyleElement
+{
+  const estilo = document.createElement('style');
+  estilo.textContent = css;
+  document.documentElement.append(estilo);
+
+  return estilo;
+}
+
+
+/**
  * Tapa a páxina
  */
 export function tapar(): void
@@ -75,6 +89,44 @@ export function tapar(): void
   }
 
   estiloTapa = engadirEstilo(ESTILO_TAPA);
+}
+
+
+/**
+ * Devolve o estilo da mensaxe: o texto centrado e a icona enriba, co
+ * tamaño e as cores da páxina de bloqueo. A icona vai como imaxe de
+ * fondo, 48 px por riba do centro. É a de 96 px mostrada a 48, para
+ * que se vexa nítida en pantallas de alta densidade.
+ * Constrúese ao mostrala porque a dirección da icona só se coñece co
+ * navegador en marcha.
+ */
+function estiloDaMensaxe(): string
+{
+  const icona = browser.runtime.getURL('/icon/96.png');
+
+  return `
+html::after
+{
+  content: 'Comprobando esta web…' !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #6e6e73 !important;
+  font: 16px/1.5 system-ui, sans-serif !important;
+  background-image: url("${icona}") !important;
+  background-size: 48px 48px !important;
+  background-repeat: no-repeat !important;
+  background-position: center calc(50% - 48px) !important;
+}
+
+@media (prefers-color-scheme: dark)
+{
+  html::after
+  {
+    color: #a1a1a6 !important;
+  }
+}
+`;
 }
 
 
@@ -128,56 +180,4 @@ export function estaTapada(): boolean
 export function haiMensaxe(): boolean
 {
   return estiloMensaxe !== null;
-}
-
-
-/**
- * Devolve o estilo da mensaxe: o texto centrado e a icona enriba, co
- * tamaño e as cores da páxina de bloqueo. A icona vai como imaxe de
- * fondo, 48 px por riba do centro. É a de 96 px mostrada a 48, para
- * que se vexa nítida en pantallas de alta densidade.
- * Constrúese ao mostrala porque a dirección da icona só se coñece co
- * navegador en marcha.
- */
-function estiloDaMensaxe(): string
-{
-  const icona = browser.runtime.getURL('/icon/96.png');
-
-  return `
-html::after
-{
-  content: 'Comprobando esta web…' !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  color: #6e6e73 !important;
-  font: 16px/1.5 system-ui, sans-serif !important;
-  background-image: url("${icona}") !important;
-  background-size: 48px 48px !important;
-  background-repeat: no-repeat !important;
-  background-position: center calc(50% - 48px) !important;
-}
-
-@media (prefers-color-scheme: dark)
-{
-  html::after
-  {
-    color: #a1a1a6 !important;
-  }
-}
-`;
-}
-
-
-/**
- * Crea un <style> co CSS dado e méteo en <html>, porque ao empezar a
- * cargar aínda non hai <head>
- */
-function engadirEstilo(css: string): HTMLStyleElement
-{
-  const estilo = document.createElement('style');
-  estilo.textContent = css;
-  document.documentElement.append(estilo);
-
-  return estilo;
 }

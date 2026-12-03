@@ -151,6 +151,38 @@ export function extraerTexto(compartimentos: ShadowRoot[]): string
 
 
 /**
+ * Devolve o texto que mostra un botón, buscándoo onde corresponda
+ */
+function textoDoBoton(elemento: Element): string
+{
+  // Os botóns de formulario (input) levan o texto en value
+  if (elemento instanceof HTMLInputElement)
+  {
+    return elemento.value;
+  }
+
+  // O resto, dentro do propio elemento
+  const contido = elemento.textContent;
+
+  if (contido !== null && contido.trim() !== '')
+  {
+    return contido;
+  }
+
+  // Botóns que só teñen unha icona: a web describe o que fan en
+  // aria-label (o texto que len os lectores de pantalla)
+  const descricion = elemento.getAttribute('aria-label');
+
+  if (descricion !== null)
+  {
+    return descricion;
+  }
+
+  return '';
+}
+
+
+/**
  * Devolve o texto dos botóns curtos, normalizado e separado por « | ».
  * A barra impide atopar unha expresión partida entre dous botóns, e
  * non pode confundirse cunha palabra: un texto normalizado non ten signos.
@@ -193,59 +225,24 @@ export function extraerBotons(compartimentos: ShadowRoot[]): string
 
 
 /**
- * Devolve o texto que mostra un botón, buscándoo onde corresponda
+ * Di se nun elemento se fai clic: está dentro dun botón ou dunha ligazón,
+ * ou a web mostra a man ao pasar o rato por riba. Moitas casas de
+ * apostas usan elementos normais (div) que responden ao clic, e iso non
+ * se pode ver desde a extensión; o cursor si.
  */
-function textoDoBoton(elemento: Element): string
+function seFaiClic(elemento: Element): boolean
 {
-  // Os botóns de formulario (input) levan o texto en value
-  if (elemento instanceof HTMLInputElement)
+  // closest busca o elemento ou algún que o conteña
+  if (elemento.closest(SELECTOR_BOTONS) !== null)
   {
-    return elemento.value;
+    return true;
   }
 
-  // O resto, dentro do propio elemento
-  const contido = elemento.textContent;
+  // getComputedStyle dá o estilo final do elemento. O cursor hérdase
+  // dos elementos que o conteñen.
+  const estilo = getComputedStyle(elemento);
 
-  if (contido !== null && contido.trim() !== '')
-  {
-    return contido;
-  }
-
-  // Botóns que só teñen unha icona: a web describe o que fan en
-  // aria-label (o texto que len os lectores de pantalla)
-  const descricion = elemento.getAttribute('aria-label');
-
-  if (descricion !== null)
-  {
-    return descricion;
-  }
-
-  return '';
-}
-
-
-/**
- * Conta os fragmentos de texto da páxina que son unha cota, sós no seu
- * elemento ou cunha etiqueta de resultado (1, X, 2). Le o texto tal
- * cal, sen normalizar: a normalización convertería «1.85» en «1 85».
- * Conta tamén as cotas que non se ven nese momento, como as doutras
- * pestanas da propia web (fútbol, tenis...).
- */
-export function contarCotas(compartimentos: ShadowRoot[]): RecontoCotas
-{
-  // Cotas da páxina principal
-  const reconto = contarCotasEn(document.body);
-
-  // Sumarlle as de cada compartimento
-  for (const compartimento of compartimentos)
-  {
-    const dentro = contarCotasEn(compartimento);
-
-    reconto.total = reconto.total + dentro.total;
-    reconto.conClic = reconto.conClic + dentro.conClic;
-  }
-
-  return reconto;
+  return estilo.cursor === 'pointer';
 }
 
 
@@ -294,24 +291,27 @@ function contarCotasEn(raiz: Node): RecontoCotas
 
 
 /**
- * Di se nun elemento se fai clic: está dentro dun botón ou dunha ligazón,
- * ou a web mostra a man ao pasar o rato por riba. Moitas casas de
- * apostas usan elementos normais (div) que responden ao clic, e iso non
- * se pode ver desde a extensión; o cursor si.
+ * Conta os fragmentos de texto da páxina que son unha cota, sós no seu
+ * elemento ou cunha etiqueta de resultado (1, X, 2). Le o texto tal
+ * cal, sen normalizar: a normalización convertería «1.85» en «1 85».
+ * Conta tamén as cotas que non se ven nese momento, como as doutras
+ * pestanas da propia web (fútbol, tenis...).
  */
-function seFaiClic(elemento: Element): boolean
+export function contarCotas(compartimentos: ShadowRoot[]): RecontoCotas
 {
-  // closest busca o elemento ou algún que o conteña
-  if (elemento.closest(SELECTOR_BOTONS) !== null)
+  // Cotas da páxina principal
+  const reconto = contarCotasEn(document.body);
+
+  // Sumarlle as de cada compartimento
+  for (const compartimento of compartimentos)
   {
-    return true;
+    const dentro = contarCotasEn(compartimento);
+
+    reconto.total = reconto.total + dentro.total;
+    reconto.conClic = reconto.conClic + dentro.conClic;
   }
 
-  // getComputedStyle dá o estilo final do elemento. O cursor hérdase
-  // dos elementos que o conteñen.
-  const estilo = getComputedStyle(elemento);
-
-  return estilo.cursor === 'pointer';
+  return reconto;
 }
 
 

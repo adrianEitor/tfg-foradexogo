@@ -15,31 +15,43 @@ const TIPOS_DE_MEDIO = ['NewsArticle', 'NewsMediaOrganization'];
 
 
 /**
- * Di se algún dos bloques JSON-LD da páxina declara unha noticia ou un
- * medio de comunicación
- *
- * @param bloques - o texto de cada bloque JSON-LD, sen converter
+ * Di se o texto remata nalgún dos tipos de TIPOS_DE_MEDIO
  */
-export function eNoticia(bloques: string[]): boolean
+function remataEnTipoDeMedio(texto: string): boolean
 {
-  for (const bloque of bloques)
+  for (const final of TIPOS_DE_MEDIO)
   {
-    // JSON.parse converte o texto en datos. Se o bloque está mal
-    // escrito dá un erro, e ese bloque ignórase.
-    let datos: unknown;
-
-    try
-    {
-      datos = JSON.parse(bloque);
-    }
-    catch
-    {
-      continue;
-    }
-
-    if (haiNoticiaDentro(datos))
+    if (texto.endsWith(final))
     {
       return true;
+    }
+  }
+
+  return false;
+}
+
+
+/**
+ * Di se un tipo é de noticia ou de medio. Pode ser un texto ou unha
+ * lista de textos; nunha lista abonda con que o sexa un deles.
+ *
+ * @param tipo - o valor do campo `@type`
+ */
+function eTipoNoticia(tipo: unknown): boolean
+{
+  if (typeof tipo === 'string')
+  {
+    return remataEnTipoDeMedio(tipo);
+  }
+
+  if (Array.isArray(tipo))
+  {
+    for (const elemento of tipo)
+    {
+      if (typeof elemento === 'string' && remataEnTipoDeMedio(elemento))
+      {
+        return true;
+      }
     }
   }
 
@@ -97,40 +109,29 @@ function haiNoticiaDentro(valor: unknown): boolean
 
 
 /**
- * O tipo pode ser un texto ou unha lista de textos
+ * Di se algún dos bloques JSON-LD da páxina declara unha noticia ou un
+ * medio de comunicación
  *
- * @param tipo - o valor do campo `@type`
+ * @param bloques - o texto de cada bloque JSON-LD, sen converter
  */
-function eTipoNoticia(tipo: unknown): boolean
+export function eNoticia(bloques: string[]): boolean
 {
-  if (typeof tipo === 'string')
+  for (const bloque of bloques)
   {
-    return remataEnTipoDeMedio(tipo);
-  }
+    // JSON.parse converte o texto en datos. Se o bloque está mal
+    // escrito dá un erro, e ese bloque ignórase.
+    let datos: unknown;
 
-  if (Array.isArray(tipo))
-  {
-    for (const elemento of tipo)
+    try
     {
-      if (typeof elemento === 'string' && remataEnTipoDeMedio(elemento))
-      {
-        return true;
-      }
+      datos = JSON.parse(bloque);
     }
-  }
+    catch
+    {
+      continue;
+    }
 
-  return false;
-}
-
-
-/**
- * Di se o texto remata nalgún dos tipos de TIPOS_DE_MEDIO
- */
-function remataEnTipoDeMedio(texto: string): boolean
-{
-  for (const final of TIPOS_DE_MEDIO)
-  {
-    if (texto.endsWith(final))
+    if (haiNoticiaDentro(datos))
     {
       return true;
     }

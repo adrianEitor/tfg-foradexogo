@@ -15,6 +15,8 @@
 // tapada (tapa.ts): se non parece de xogo (sen tema), destápase ao
 // momento; se parece, a tapa mantense ata o tempo máximo, por se chega
 // o que falta para bloqueala.
+//
+// Orde do ficheiro: cada función defínese antes de usala.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';    // declara o script para WXT
 import { browser } from 'wxt/browser';                                    // dirección da páxina de bloqueo
@@ -54,11 +56,11 @@ import {                                                                  // lec
 } from './extraccion';
 
 
-// Freo: a páxina ten que levar este tempo sen cambios para volver
+// Freno: a páxina ten que levar este tempo sen cambios para volver
 // analizala. Así non se analiza unha vez por cada anaco que chega.
-const FREO_MS = 500;
+const FRENO_MS = 500;
 
-// Tope: tempo máximo vixiando a páxina despois de cargala ou de cambiar
+// Tope: tempo máximo controlando a páxina despois de cargala ou de cambiar
 // de URL, porque algunhas webs non deixan de cambiar nunca.
 const TOPE_MS = 30000;
 
@@ -72,9 +74,9 @@ const QUE_OBSERVAR: MutationObserverInit =
 };
 
 // O contexto e o observador créanse dentro de main(). Ao construír a
-// extensión, WXT só le de aquí a configuración de abaixo (en que webs
-// entra o script e cando) para o manifesto; main() execútase despois,
-// en cada páxina, que é onde existe o observador.
+// extensión, WXT só le de aquí a configuración do final do ficheiro
+// (en que webs entra o script e cando) para o manifesto; main()
+// execútase despois, en cada páxina, que é onde existe o observador.
 // O contexto serve para cando a extensión se actualiza, se recarga ou
 // se desactiva coa pestana aberta: o script vello queda na páxina, e
 // os temporizadores do contexto páranse sós para que deixe de traballar.
@@ -90,418 +92,51 @@ let avisos = 0;
 // Momento do último cambio de URL, para a consola. null ata que cambia.
 let momentoCambioUrl: number | null = null;
 
-// Se se está vixiando a páxina. Ponse a false antes da última análise
+// Se se está controlando a páxina. Ponse a false antes da última análise
 // do tope, para que esta non volva acender o observador.
 let observando = false;
 
-// Temporizadores pendentes do freo, do tope e do fin da tapa. Cada un
+// Temporizadores pendentes do freno, do tope e do fin da tapa. Cada un
 // garda o número que devolve setTimeout, para poder cancelalo con
 // clearTimeout; null se non hai ningún pendente.
-let freo: number | null = null;
+let freno: number | null = null;
 let tope: number | null = null;
 let finTapa: number | null = null;
 
 // Se a páxina xa se está a bloquear. Desde ese momento non se volve
-// vixiar nin se quita a tapa, porque a páxina vai ser substituída pola
+// controlar nin se quita a tapa, porque a páxina vai ser substituída pola
 // de bloqueo.
 let bloqueada = false;
 
-// Ferramenta de WXT para configurar o script.
-export default defineContentScript(
-{
-  // Actívase en todas as webs http e https (o permiso xa está no manifesto)
-  matches: ['*://*/*'],
-
-  // Ao empezar a cargar, antes de que se pinte nada, para que a tapa
-  // chegue a tempo. A análise espera igualmente a que remate o HTML.
-  runAt: 'document_start',
-
-  // Só a páxina principal, non os iframes
-  allFrames: false,
-
-  // Código que executa o content script unha vez en cada páxina.
-  main(ctx)
-  {
-    // Só as páxinas HTML: un SVG ou un XML abertos directamente non
-    // teñen texto que analizar
-    if (document.contentType !== 'text/html')
-    {
-      return;
-    }
-
-    contexto = ctx;
-
-    // Tapar xa, antes de que se pinte nada. O tempo máximo conta desde
-    // que empezou a cargar: se xa pasou (un servidor moi lento), non se
-    // tapa.
-    // performance.now() dá o tempo en milisegundos desde que se empezou
-    // a cargar a páxina
-    const tempoRestante = TEMPO_TAPA_MS - performance.now();
-
-    if (tempoRestante > 0)
-    {
-      tapar();
-
-      // Só para depuración.
-      rexistrarTapa('posta');
-
-      // Quítase a tapa ao tempo máximo.
-      programarFinTapa(tempoRestante);
-    }
-
-    // Crear o observador. Cada aviso programa o freo.
-    observador = new MutationObserver(() =>
-    {
-      avisos = avisos + 1;
-      programarFreo();
-    });
-
-    // Por se se perde a conexión coa extensión: deixar de vixiar e destapar
-    ctx.onInvalidated(() =>
-    {
-      observando = false;
-      observador.disconnect();
-      quitarTapa('extensión actualizada');
-    });
-
-    // Empezar a analizar cando remate o HTML: antes, a páxina está a
-    // medio ler
-    ctx.addEventListener(document, 'DOMContentLoaded', () =>
-    {
-      empezar();
-    });
-  },
-});
-
 
 /**
- * Primeira análise e comezo da monitorización. A primeira análise vai
- * sen freo: o HTML acaba de rematar e xa hai algo que ler.
+ * Devolve as expresións atopadas separadas por comas, ou «(nada)» se
+ * non hai ningunha, para que na consola non quede a liña baleira
  */
-function empezar(): void
+function listaOuNada(lista: string[]): string
 {
-  observando = true;
-  facerPasada();
-  programarTope();
-
-  // Moitas webs cambian de páxina sen recargar (só reescriben o
-  // contido), e entón este script non se volve executar. WXT avisa
-  // deses cambios co evento wxt:locationchange.
-  // Antes non hai nada que reiniciar, por iso se rexistra aquí e non
-  // en main()
-  contexto.addEventListener(window, 'wxt:locationchange', () =>
+  if (lista.length === 0)
   {
-    cambiarDeUrl();
-  });
+    return '(nada)';
+  }
+
+  // join xunta os elementos dunha lista nun só texto, separados por comas
+  return lista.join(', ');
 }
 
 
 /**
- * Cambio de URL sen recargar. Non se analiza ao momento: o aviso chega
- * cando empeza a navegación, a miúdo antes de que a web pinte a páxina
- * nova. Espérase a que se estabilice, coma cando chega contido novo.
- * Non se volve tapar: o aviso tamén chega cos enlaces dentro da páxina
- * (#) e coas webs que cambian a URL ao baixar, e taparía unha páxina
- * que se está a ler.
+ * Devolve «si» ou «non», para mostrar un valor verdadeiro ou falso na
+ * consola
  */
-function cambiarDeUrl(): void
+function siOuNon(valor: boolean): string
 {
-  // A propia redirección á páxina de bloqueo tamén avisa dun cambio de
-  // URL: se xa se está a bloquear, non hai que volver controlar
-  if (bloqueada)
+  if (valor)
   {
-    return;
+    return 'si';
   }
 
-  // Só para depuración.
-  contadorPasadas = 0;
-  momentoCambioUrl = performance.now();
-
-  // Volver controlar, por se o tope apagara o observador: sen el, a
-  // páxina nova analizaríase só unha vez
-  observando = true;
-  const compartimentos = buscarCompartimentos();
-  observar(compartimentos);
-
-  // Esperar a que se estabilice e vixiala outra vez ata o tope
-  programarFreo();
-  programarTope();
-}
-
-
-/**
- * Analiza a páxina e volve observala, porque desde a última vez poden
- * ter aparecido compartimentos novos ou un <body> novo
- */
-function facerPasada(): void
-{
-  // Só para depuración.
-  contadorPasadas = contadorPasadas + 1;
-
-  // Se a análise falla, a páxina non pode quedar tapada: quítase a tapa
-  // e déixase o erro na consola
-  let compartimentos: ShadowRoot[] = [];
-
-  try
-  {
-    compartimentos = buscarCompartimentos();
-    const resultado = analizar(contadorPasadas, compartimentos);
-
-    // Se hai que bloquear, vaise xa á páxina de bloqueo, sen mostrar
-    // antes a mensaxe da tapa
-    if (resultado.puntuacion.bloquear)
-    {
-      bloquear();
-    }
-    else
-    {
-      decidirTapa(resultado);
-    }
-  }
-  catch (erro)
-  {
-    // Depuración.
-    console.error('[ForaDeXogo] Erro na análise:', erro);
-
-    // Se a extensión falla, o usuario navega normal
-    quitarTapa('erro na análise');
-  }
-
-  // Só para depuración.
-  avisos = 0;
-
-  // Volver observar, por se apareceron compartimentos novos ou un
-  // <body> novo. Despois do tope ou dun bloqueo, xa non.
-  if (observando)
-  {
-    observar(compartimentos);
-  }
-}
-
-
-/**
- * Escoita os cambios do <body> e dos compartimentos (Shadow DOM). Os
- * compartimentos obsérvanse á parte porque o que pasa dentro deles non
- * chega ao <body>. Repetir observe() sobre o mesmo elemento non duplica
- * os avisos.
- */
-function observar(compartimentos: ShadowRoot[]): void
-{
-  // Algunhas webs substitúen o <body> enteiro ao cambiar de páxina:
-  // obsérvase sempre o actual
-  if (document.body !== null)
-  {
-    observador.observe(document.body, QUE_OBSERVAR);
-  }
-
-  for (const compartimento of compartimentos)
-  {
-    observador.observe(compartimento, QUE_OBSERVAR);
-  }
-}
-
-
-/**
- * Programa o freo. Se xa estaba programado, a espera empeza de novo:
- * a análise só chega cando pasa FREO_MS sen ningún aviso.
- */
-function programarFreo(): void
-{
-  if (freo !== null)
-  {
-    clearTimeout(freo);
-  }
-
-  freo = contexto.setTimeout(() =>
-  {
-    freo = null;
-    facerPasada();
-  }, FREO_MS);
-}
-
-
-/**
- * Programa o tope. Se xa estaba programado, a conta empeza de novo.
- */
-function programarTope(): void
-{
-  if (tope !== null)
-  {
-    clearTimeout(tope);
-  }
-
-  tope = contexto.setTimeout(() =>
-  {
-    tope = null;
-    deixarDeVixiar();
-  }, TOPE_MS);
-}
-
-
-/**
- * Apaga o observador ao cumprirse o tope. Se o freo tiña unha análise
- * pendente, faise agora, para non perder o último contido que chegou.
- */
-function deixarDeVixiar(): void
-{
-  // Primeiro marcar que xa non se vixía, para que a última análise non
-  // volva acender o observador
-  observando = false;
-  observador.disconnect();
-
-  adiantarFreo();
-}
-
-
-/**
- * Se o freo ten unha análise pendente, faina xa en vez de esperar
- */
-function adiantarFreo(): void
-{
-  if (freo !== null)
-  {
-    clearTimeout(freo);
-    freo = null;
-    facerPasada();
-  }
-}
-
-
-/**
- * Decide que facer coa tapa na primeira análise que le texto: sen tema
- * quítase xa; con tema mantense ata o tempo máximo, coa mensaxe, por se
- * chega o que falta para bloquear. As análises seguintes xa non a tocan.
- */
-function decidirTapa(resultado: Resultado): void
-{
-  // Sen tapa, ou xa decidida por unha análise anterior: nada que facer
-  if (!estaTapada() || haiMensaxe())
-  {
-    return;
-  }
-
-  // Unha páxina aínda sen texto (a web constrúea despois) non di se é
-  // de xogo: decide a seguinte análise que lea algo, ou o tempo máximo
-  if (resultado.caracteres === 0)
-  {
-    return;
-  }
-
-  if (resultado.puntuacion.tema === 0)
-  {
-    quitarTapa('sen tema');
-  }
-  else
-  {
-    mostrarMensaxe();
-    rexistrarTapa('mantida, con mensaxe');
-  }
-}
-
-
-/**
- * Deixa de vixiar a páxina e substitúea pola de bloqueo. A tapa non se
- * quita, para que a web non se vexa mentres se cambia de páxina.
- * location.replace substitúe a páxina no historial: ao ir atrás non se
- * volve á web bloqueada.
- */
-function bloquear(): void
-{
-  bloqueada = true;
-
-  // Parar a vixilancia e os temporizadores: xa non fai falta analizar máis
-  observando = false;
-  observador.disconnect();
-
-  if (freo !== null)
-  {
-    clearTimeout(freo);
-    freo = null;
-  }
-
-  if (tope !== null)
-  {
-    clearTimeout(tope);
-    tope = null;
-  }
-
-  if (finTapa !== null)
-  {
-    clearTimeout(finTapa);
-    finTapa = null;
-  }
-
-  // Á páxina de bloqueo pásase só a orixe (https://dominio), nunca a URL
-  // enteira: a ruta e a busca poden levar datos persoais e quedarían no
-  // historial
-  const parametros = new URLSearchParams(
-  {
-    fonte: 'contido',
-    url: location.origin,
-  });
-
-  // getURL dá a dirección dentro da extensión (chrome-extension://...).
-  // Unha ruta relativa levaría a unha páxina da propia web.
-  const destino = browser.runtime.getURL('/bloqueo.html') + '?' + parametros.toString();
-
-  if (import.meta.env.DEV)
-  {
-    console.log(`[ForaDeXogo] Bloqueo aos ${Math.round(performance.now())} ms desde que se abriu a páxina`);
-  }
-
-  location.replace(destino);
-}
-
-
-/**
- * Programa o fin da tapa. Ao cumprirse o tempo máximo, faise antes a
- * análise que tiña pendente o freo, para decidir co contido máis novo.
- */
-function programarFinTapa(espera: number): void
-{
-  finTapa = contexto.setTimeout(() =>
-  {
-    finTapa = null;
-    adiantarFreo();
-    quitarTapa('tempo máximo');
-  }, espera);
-}
-
-
-/**
- * Quita a tapa, se está posta, e cancela o seu fin
- *
- * @param motivo - por que se quita, para a consola
- */
-function quitarTapa(motivo: string): void
-{
-  // Se se está a bloquear, a tapa queda ata que chega a páxina de bloqueo
-  if (!estaTapada() || bloqueada)
-  {
-    return;
-  }
-
-  if (finTapa !== null)
-  {
-    clearTimeout(finTapa);
-    finTapa = null;
-  }
-
-  destapar();
-  rexistrarTapa(`quitada (${motivo})`);
-}
-
-
-/**
- * Mostra na consola que lle pasa á tapa e cando, só en modo
- * desenvolvemento, para medir canto dura
- */
-function rexistrarTapa(que: string): void
-{
-  if (import.meta.env.DEV)
-  {
-    console.log(`[ForaDeXogo] Tapa ${que} aos ${Math.round(performance.now())} ms desde que se abriu a páxina`);
-  }
+  return 'non';
 }
 
 
@@ -520,7 +155,7 @@ interface Resultado
  * Le a páxina, busca as expresións das listas, mostra o resultado e
  * devolve a puntuación e cantos caracteres leu
  *
- * @param pasada - número desta análise (1 a primeira despois de cargar
+ * @param pasada - só para consola, número desta análise (1 a primeira despois de cargar
  *   ou de cambiar de URL, 2, 3... as que veñen despois)
  * @param compartimentos - os compartimentos (Shadow DOM) da páxina, xa
  *   buscados con buscarCompartimentos()
@@ -676,31 +311,414 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): Resultado
 
 
 /**
- * Devolve as expresións atopadas separadas por comas, ou «(nada)» se
- * non hai ningunha, para que na consola non quede a liña baleira
+ * Mostra na consola que lle pasa á tapa e cando, só en modo
+ * desenvolvemento, para medir canto dura
  */
-function listaOuNada(lista: string[]): string
+function rexistrarTapa(que: string): void
 {
-  if (lista.length === 0)
+  if (import.meta.env.DEV)
   {
-    return '(nada)';
+    console.log(`[ForaDeXogo] Tapa ${que} aos ${Math.round(performance.now())} ms desde que se abriu a páxina`);
   }
-
-  // join xunta os elementos dunha lista nun só texto, separados por comas
-  return lista.join(', ');
 }
 
 
 /**
- * Devolve «si» ou «non», para mostrar un valor verdadeiro ou falso na
- * consola
+ * Quita a tapa, se está posta, e cancela o seu fin
+ *
+ * @param motivo - por que se quita, para a consola
  */
-function siOuNon(valor: boolean): string
+function quitarTapa(motivo: string): void
 {
-  if (valor)
+  // Se se está a bloquear, a tapa queda ata que chega a páxina de bloqueo
+  if (!estaTapada() || bloqueada)
   {
-    return 'si';
+    return;
   }
 
-  return 'non';
+  if (finTapa !== null)
+  {
+    clearTimeout(finTapa);
+    finTapa = null;
+  }
+
+  destapar();
+  rexistrarTapa(`quitada (${motivo})`);
 }
+
+
+/**
+ * Decide que facer coa tapa. Chámase en cada análise que non bloquea,
+ * pero decide como moito unha vez: na primeira que le texto coa tapa
+ * posta. Sen tema quítase xa; con tema mantense coa mensaxe ata o
+ * tempo máximo, por se chega o que falta para bloquear. Despois, as
+ * análises seguintes xa non cambian a decisión: nin quitan a tapa
+ * mantida nin a volven poñer.
+ */
+function decidirTapa(resultado: Resultado): void
+{
+  // Sen tapa, ou xa decidida por unha análise anterior: nada que facer
+  if (!estaTapada() || haiMensaxe())
+  {
+    return;
+  }
+
+  // Unha páxina aínda sen texto (a web constrúea despois) non di se é
+  // de xogo: decide a seguinte análise que lea algo, ou o tempo máximo
+  if (resultado.caracteres === 0)
+  {
+    return;
+  }
+
+  if (resultado.puntuacion.tema === 0)
+  {
+    quitarTapa('sen tema');
+  }
+  else
+  {
+    mostrarMensaxe();
+    rexistrarTapa('mantida, con mensaxe');
+  }
+}
+
+
+/**
+ * Deixa de controlar a páxina e substitúea pola de bloqueo. A tapa non se
+ * quita, para que a web non se vexa mentres se cambia de páxina.
+ * location.replace substitúe a páxina no historial: ao ir atrás non se
+ * volve á web bloqueada.
+ */
+function bloquear(): void
+{
+  // Para que calquer código que se execute después lo sepa.
+  bloqueada = true;
+
+  // Parar o control e os temporizadores: xa non fai falta analizar máis
+  observando = false;
+  observador.disconnect();
+
+  if (freno !== null)
+  {
+    clearTimeout(freno);
+    freno = null;
+  }
+
+  if (tope !== null)
+  {
+    clearTimeout(tope);
+    tope = null;
+  }
+
+  if (finTapa !== null)
+  {
+    clearTimeout(finTapa);
+    finTapa = null;
+  }
+
+  // Á páxina de bloqueo pásase só a orixe (https://dominio), nunca a URL
+  // enteira: a ruta e a busca poden levar datos persoais e quedarían no
+  // historial
+  const parametros = new URLSearchParams(
+  {
+    fonte: 'contido',
+    url: location.origin,
+  });
+
+  // getURL dá a dirección dentro da extensión (chrome-extension://...).
+  const destino = browser.runtime.getURL('/bloqueo.html') + '?' + parametros.toString();
+
+  if (import.meta.env.DEV)
+  {
+    console.log(`[ForaDeXogo] Bloqueo aos ${Math.round(performance.now())} ms desde que se abriu a páxina`);
+  }
+
+  // Substitúe a páxina no historial: ao ir atrás non se volve á web bloqueada
+  location.replace(destino);
+}
+
+
+/**
+ * Escoita os cambios do <body> e dos compartimentos (Shadow DOM). Os
+ * compartimentos obsérvanse á parte porque o que pasa dentro deles non
+ * chega ao <body>. Repetir observe() sobre o mesmo elemento non duplica
+ * os avisos.
+ */
+function observar(compartimentos: ShadowRoot[]): void
+{
+  // Algunhas webs substitúen o <body> enteiro ao cambiar de páxina:
+  // obsérvase sempre o actual
+  if (document.body !== null)
+  {
+    observador.observe(document.body, QUE_OBSERVAR);
+  }
+
+  for (const compartimento of compartimentos)
+  {
+    observador.observe(compartimento, QUE_OBSERVAR);
+  }
+}
+
+
+/**
+ * Analiza a páxina e volve observala, porque desde a última vez poden
+ * ter aparecido compartimentos novos ou un <body> novo
+ */
+function facerPasada(): void
+{
+  // Só para depuración.
+  contadorPasadas = contadorPasadas + 1;
+
+  // Se a análise falla, a páxina non pode quedar tapada: quítase a tapa
+  // e déixase o erro na consola
+  let compartimentos: ShadowRoot[] = [];
+
+  try
+  {
+    compartimentos = buscarCompartimentos();
+    const resultado = analizar(contadorPasadas, compartimentos);
+
+    // Se hai que bloquear, vaise xa á páxina de bloqueo, sen mostrar
+    // antes a mensaxe da tapa
+    if (resultado.puntuacion.bloquear)
+    {
+      bloquear();
+    }
+    else
+    {
+      decidirTapa(resultado);
+    }
+  }
+  catch (erro)
+  {
+    // Depuración.
+    console.error('[ForaDeXogo] Erro na análise:', erro);
+
+    // Se a extensión falla, o usuario navega normal
+    quitarTapa('erro na análise');
+  }
+
+  // Só para depuración.
+  avisos = 0;
+
+  // Volver observar, por se apareceron compartimentos novos ou un
+  // <body> novo. Despois do tope ou dun bloqueo, xa non.
+  if (observando)
+  {
+    observar(compartimentos);
+  }
+}
+
+
+/**
+ * Programa o freno. Se xa estaba programado, a espera empeza de novo:
+ * a análise só chega cando pasa FRENO_MS sen ningún aviso.
+ * Chámase cada vez que chega un aviso do observador.
+ */
+function programarFreno(): void
+{
+  // Se xa había un freno pendente, cancélase: a conta empeza de novo
+  if (freno !== null)
+  {
+    clearTimeout(freno);
+  }
+
+  // Programar a análise
+  freno = contexto.setTimeout(() =>
+  {
+    freno = null;
+    facerPasada();
+  }, FRENO_MS);
+}
+
+
+/**
+ * Se o freno ten unha análise pendente, faina xa en vez de esperar
+ */
+function adiantarFreno(): void
+{
+  if (freno !== null)
+  {
+    clearTimeout(freno);
+    freno = null;
+    facerPasada();
+  }
+}
+
+
+/**
+ * Apaga o observador ao cumprirse o tope. Se o freno tiña unha análise
+ * pendente, faise xa: así o control remata xusto no tope, sen nada
+ * pendente despois.
+ */
+function deixarDeControlar(): void
+{
+  // Primeiro marcar que xa non se controla, para que a última análise non
+  // volva acender o observador
+  observando = false;
+
+  // Os cambios da web xa non xeran avisos
+  observador.disconnect();
+
+  adiantarFreno();
+}
+
+
+/**
+ * Programa o tope. Se xa estaba programado, a conta empeza de novo.
+ * Chámase só ao empezar e ao cambiar de URL.
+ */
+function programarTope(): void
+{
+  // Se xa había un tope pendente, cancélase: a conta empeza de novo
+  if (tope !== null)
+  {
+    clearTimeout(tope);
+  }
+
+  // Ao cumprirse, deixar de controlar a páxina
+  tope = contexto.setTimeout(() =>
+  {
+    tope = null;
+    deixarDeControlar();
+  }, TOPE_MS);
+}
+
+
+/**
+ * Programa o fin da tapa. Ao cumprirse o tempo máximo, faise antes a
+ * análise que tiña pendente o freno, para decidir co contido máis novo.
+ * Chámase unha vez por páxina.
+ */
+function programarFinTapa(espera: number): void
+{
+  finTapa = contexto.setTimeout(() =>
+  {
+    finTapa = null;
+    adiantarFreno();
+    quitarTapa('tempo máximo');
+  }, espera);
+}
+
+
+/**
+ * Cambio de URL sen recargar. Non se analiza ao momento: o aviso chega
+ * cando empeza a navegación, a miúdo antes de que a web pinte a páxina
+ * nova. Espérase a que se estabilice, coma cando chega contido novo.
+ * Non se volve tapar: o aviso tamén chega cos enlaces dentro da páxina
+ * (#) e coas webs que cambian a URL ao baixar, e taparía unha páxina
+ * que se está a ler.
+ */
+function cambiarDeUrl(): void
+{
+  // A propia redirección á páxina de bloqueo tamén avisa dun cambio de
+  // URL: se xa se está a bloquear, non hai que volver controlar
+  if (bloqueada)
+  {
+    return;
+  }
+
+  // Só para depuración.
+  contadorPasadas = 0;
+  momentoCambioUrl = performance.now();
+
+  // Volver controlar, por se o tope apagara o observador: sen el, a
+  // páxina nova analizaríase só unha vez
+  observando = true;
+  const compartimentos = buscarCompartimentos();
+  observar(compartimentos);
+
+  // Esperar a que se estabilice e controlala outra vez ata o tope
+  programarFreno();
+  programarTope();
+}
+
+
+/**
+ * Primeira análise e comezo do control. A primeira análise vai
+ * sen freno: o HTML acaba de rematar e xa hai algo que ler.
+ */
+function empezar(): void
+{
+  observando = true;
+  facerPasada();
+  programarTope();
+
+  // Moitas webs cambian de páxina sen recargar (só reescriben o
+  // contido), e entón este script non se volve executar. WXT avisa
+  // deses cambios co evento wxt:locationchange.
+  // Antes non hai nada que reiniciar, por iso se rexistra aquí e non
+  // en main()
+  contexto.addEventListener(window, 'wxt:locationchange', () =>
+  {
+    cambiarDeUrl();
+  });
+}
+
+
+// Ferramenta de WXT para configurar o script.
+export default defineContentScript(
+{
+  // Actívase en todas as webs http e https (o permiso xa está no manifesto)
+  matches: ['*://*/*'],
+
+  // Ao empezar a cargar, antes de que se pinte nada, para que a tapa
+  // chegue a tempo. A análise espera igualmente a que remate o HTML.
+  runAt: 'document_start',
+
+  // Só a páxina principal, non os iframes
+  allFrames: false,
+
+  // Código que executa o content script unha vez en cada páxina.
+  main(ctx)
+  {
+    // Só as páxinas HTML: un SVG ou un XML abertos directamente non
+    // teñen texto que analizar
+    if (document.contentType !== 'text/html')
+    {
+      return;
+    }
+
+    contexto = ctx;
+
+    // Tapar xa, antes de que se pinte nada. O tempo máximo conta desde
+    // que empezou a cargar: se xa pasou (un servidor moi lento), non se
+    // tapa.
+    // performance.now() dá o tempo en milisegundos desde que se empezou
+    // a cargar a páxina
+    const tempoRestante = TEMPO_TAPA_MS - performance.now();
+
+    if (tempoRestante > 0)
+    {
+      tapar();
+
+      // Só para depuración.
+      rexistrarTapa('posta');
+
+      // Quítase a tapa ao tempo máximo.
+      programarFinTapa(tempoRestante);
+    }
+
+    // Crear o observador. Cada aviso programa o freno.
+    observador = new MutationObserver(() =>
+    {
+      avisos = avisos + 1;
+      programarFreno();
+    });
+
+    // Se a extensión se actualiza ou se desactiva coa pestana aberta,
+    // deixar de controlar e destapar
+    ctx.onInvalidated(() =>
+    {
+      observando = false;
+      observador.disconnect();
+      quitarTapa('extensión actualizada');
+    });
+
+    // Empezar a analizar cando remate o HTML: antes, a páxina está a
+    // medio ler
+    ctx.addEventListener(document, 'DOMContentLoaded', () =>
+    {
+      empezar();
+    });
+  },
+});
