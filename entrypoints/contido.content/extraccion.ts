@@ -112,8 +112,8 @@ function raicesDaPaxina(compartimentos: ShadowRoot[]): (Document | ShadowRoot)[]
  *
  * Limitación: non le o texto oculto con CSS (display: none), que
  * algunhas webs usan para meter palabras só para os buscadores.
- * Ollo: a tapa non poderá usar display: none nin visibility: hidden,
- * porque entón innerText devolvería un texto baleiro.
+ * Ollo: por iso o overlay cobre a páxina en vez de escondela (ver
+ * overlay.ts).
  */
 export function extraerTexto(compartimentos: ShadowRoot[]): string
 {

@@ -20,7 +20,7 @@ export default defineConfig(
     // cambiar todos os teus datos dos sitios web".
     host_permissions: ['*://*/*'],
 
-    // A páxina de bloqueo e a icona da tapa teñen que ser accesibles
+    // A páxina de bloqueo e a icona do overlay teñen que ser accesibles
     // desde as webs: a páxina, porque se non Chrome non deixa que unha
     // regra nin a análise do contido leven a ela; a icona, porque se
     // mostra dentro da web.

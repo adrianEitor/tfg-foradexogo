@@ -12,9 +12,9 @@
 // móstrase na consola o resultado de cada análise.
 //
 // Mentres chega a primeira análise que le algún carácter, a páxina vai
-// tapada (tapa.ts): se non parece de xogo (sen tema), destápase ao
-// momento; se parece, a tapa mantense ata o tempo máximo, por se chega
-// o que falta para bloqueala.
+// cuberta cun overlay (overlay.ts): se non parece de xogo (sen tema),
+// quítase ao momento; se parece, mantense ata o tempo máximo, por se
+// chega o que falta para bloqueala.
 //
 // Orde do ficheiro: cada función defínese antes de usala.
 
@@ -38,14 +38,14 @@ import {                                                                  // sin
 import { eNoticia } from '@/analise/noticia';                            // páxinas que se declaran noticia
 import { puntuar, LIMITE } from '@/analise/puntuacion';                  // decisión final
 import type { Puntuacion } from '@/analise/puntuacion';                  // resultado dunha análise
-import {                                                                  // tapa mentres se analiza
-  TEMPO_TAPA_MS,
-  tapar,
+import {                                                                  // overlay mentres se analiza
+  TEMPO_OVERLAY_MS,
+  mostrarOverlay,
   mostrarMensaxe,
-  destapar,
-  estaTapada,
+  retirarOverlay,
+  haiOverlay,
   haiMensaxe,
-} from './tapa';
+} from './overlay';
 import {                                                                  // lectura da páxina
   buscarCompartimentos,
   extraerTexto,
@@ -96,16 +96,16 @@ let momentoCambioUrl: number | null = null;
 // do tope, para que esta non volva acender o observador.
 let observando = false;
 
-// Temporizadores pendentes do freno, do tope e do fin da tapa. Cada un
+// Temporizadores pendentes do freno, do tope e do fin do overlay. Cada un
 // garda o número que devolve setTimeout, para poder cancelalo con
 // clearTimeout; null se non hai ningún pendente.
 let freno: number | null = null;
 let tope: number | null = null;
-let finTapa: number | null = null;
+let finOverlay: number | null = null;
 
 // Se a páxina xa se está a bloquear. Desde ese momento non se volve
-// controlar nin se quita a tapa, porque a páxina vai ser substituída pola
-// de bloqueo.
+// controlar nin se quita o overlay, porque a páxina vai ser substituída
+// pola de bloqueo.
 let bloqueada = false;
 
 
@@ -311,54 +311,55 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): Resultado
 
 
 /**
- * Mostra na consola que lle pasa á tapa e cando, só en modo
+ * Mostra na consola que lle pasa ao overlay e cando, só en modo
  * desenvolvemento, para medir canto dura
  */
-function rexistrarTapa(que: string): void
+function rexistrarOverlay(que: string): void
 {
   if (import.meta.env.DEV)
   {
-    console.log(`[ForaDeXogo] Tapa ${que} aos ${Math.round(performance.now())} ms desde que se abriu a páxina`);
+    console.log(`[ForaDeXogo] Overlay ${que} aos ${Math.round(performance.now())} ms desde que se abriu a páxina`);
   }
 }
 
 
 /**
- * Quita a tapa, se está posta, e cancela o seu fin
+ * Quita o overlay, se está posto, e cancela o seu fin
  *
  * @param motivo - por que se quita, para a consola
  */
-function quitarTapa(motivo: string): void
+function quitarOverlay(motivo: string): void
 {
-  // Se se está a bloquear, a tapa queda ata que chega a páxina de bloqueo
-  if (!estaTapada() || bloqueada)
+  // Se se está a bloquear, o overlay queda ata que chega a páxina de
+  // bloqueo
+  if (!haiOverlay() || bloqueada)
   {
     return;
   }
 
-  if (finTapa !== null)
+  if (finOverlay !== null)
   {
-    clearTimeout(finTapa);
-    finTapa = null;
+    clearTimeout(finOverlay);
+    finOverlay = null;
   }
 
-  destapar();
-  rexistrarTapa(`quitada (${motivo})`);
+  retirarOverlay();
+  rexistrarOverlay(`quitado (${motivo})`);
 }
 
 
 /**
- * Decide que facer coa tapa. Chámase en cada análise que non bloquea,
- * pero decide como moito unha vez: na primeira que le texto coa tapa
- * posta. Sen tema quítase xa; con tema mantense coa mensaxe ata o
- * tempo máximo, por se chega o que falta para bloquear. Despois, as
- * análises seguintes xa non cambian a decisión: nin quitan a tapa
- * mantida nin a volven poñer.
+ * Decide que facer co overlay. Chámase en cada análise que non
+ * bloquea, pero decide como moito unha vez: na primeira que le texto co
+ * overlay posto. Sen tema quítase xa; con tema mantense coa mensaxe ata
+ * o tempo máximo, por se chega o que falta para bloquear. Despois, as
+ * análises seguintes xa non cambian a decisión: nin quitan o overlay
+ * mantido nin o volven poñer.
  */
-function decidirTapa(resultado: Resultado): void
+function decidirOverlay(resultado: Resultado): void
 {
-  // Sen tapa, ou xa decidida por unha análise anterior: nada que facer
-  if (!estaTapada() || haiMensaxe())
+  // Sen overlay, ou xa decidido por unha análise anterior: nada que facer
+  if (!haiOverlay() || haiMensaxe())
   {
     return;
   }
@@ -372,19 +373,19 @@ function decidirTapa(resultado: Resultado): void
 
   if (resultado.puntuacion.tema === 0)
   {
-    quitarTapa('sen tema');
+    quitarOverlay('sen tema');
   }
   else
   {
     mostrarMensaxe();
-    rexistrarTapa('mantida, con mensaxe');
+    rexistrarOverlay('mantido, con mensaxe');
   }
 }
 
 
 /**
- * Deixa de controlar a páxina e substitúea pola de bloqueo. A tapa non se
- * quita, para que a web non se vexa mentres se cambia de páxina.
+ * Deixa de controlar a páxina e substitúea pola de bloqueo. O overlay
+ * non se quita, para que a web non se vexa mentres se cambia de páxina.
  * location.replace substitúe a páxina no historial: ao ir atrás non se
  * volve á web bloqueada.
  */
@@ -409,10 +410,10 @@ function bloquear(): void
     tope = null;
   }
 
-  if (finTapa !== null)
+  if (finOverlay !== null)
   {
-    clearTimeout(finTapa);
-    finTapa = null;
+    clearTimeout(finOverlay);
+    finOverlay = null;
   }
 
   // Á páxina de bloqueo pásase só a orixe (https://dominio), nunca a URL
@@ -468,8 +469,8 @@ function facerPasada(): void
   // Só para depuración.
   contadorPasadas = contadorPasadas + 1;
 
-  // Se a análise falla, a páxina non pode quedar tapada: quítase a tapa
-  // e déixase o erro na consola
+  // Se a análise falla, a páxina non pode quedar cuberta: quítase o
+  // overlay e déixase o erro na consola
   let compartimentos: ShadowRoot[] = [];
 
   try
@@ -478,14 +479,14 @@ function facerPasada(): void
     const resultado = analizar(contadorPasadas, compartimentos);
 
     // Se hai que bloquear, vaise xa á páxina de bloqueo, sen mostrar
-    // antes a mensaxe da tapa
+    // antes a mensaxe do overlay
     if (resultado.puntuacion.bloquear)
     {
       bloquear();
     }
     else
     {
-      decidirTapa(resultado);
+      decidirOverlay(resultado);
     }
   }
   catch (erro)
@@ -494,7 +495,7 @@ function facerPasada(): void
     console.error('[ForaDeXogo] Erro na análise:', erro);
 
     // Se a extensión falla, o usuario navega normal
-    quitarTapa('erro na análise');
+    quitarOverlay('erro na análise');
   }
 
   // Só para depuración.
@@ -585,17 +586,17 @@ function programarTope(): void
 
 
 /**
- * Programa o fin da tapa. Ao cumprirse o tempo máximo, faise antes a
+ * Programa o fin do overlay. Ao cumprirse o tempo máximo, faise antes a
  * análise que tiña pendente o freno, para decidir co contido máis novo.
  * Chámase unha vez por páxina.
  */
-function programarFinTapa(espera: number): void
+function programarFinOverlay(espera: number): void
 {
-  finTapa = contexto.setTimeout(() =>
+  finOverlay = contexto.setTimeout(() =>
   {
-    finTapa = null;
+    finOverlay = null;
     adiantarFreno();
-    quitarTapa('tempo máximo');
+    quitarOverlay('tempo máximo');
   }, espera);
 }
 
@@ -604,9 +605,9 @@ function programarFinTapa(espera: number): void
  * Cambio de URL sen recargar. Non se analiza ao momento: o aviso chega
  * cando empeza a navegación, a miúdo antes de que a web pinte a páxina
  * nova. Espérase a que se estabilice, coma cando chega contido novo.
- * Non se volve tapar: o aviso tamén chega cos enlaces dentro da páxina
- * (#) e coas webs que cambian a URL ao baixar, e taparía unha páxina
- * que se está a ler.
+ * Non se volve mostrar o overlay: o aviso tamén chega cos enlaces
+ * dentro da páxina (#) e coas webs que cambian a URL ao baixar, e
+ * cubriría unha páxina que se está a ler.
  */
 function cambiarDeUrl(): void
 {
@@ -661,7 +662,7 @@ export default defineContentScript(
   // Actívase en todas as webs http e https (o permiso xa está no manifesto)
   matches: ['*://*/*'],
 
-  // Ao empezar a cargar, antes de que se pinte nada, para que a tapa
+  // Ao empezar a cargar, antes de que se pinte nada, para que o overlay
   // chegue a tempo. A análise espera igualmente a que remate o HTML.
   runAt: 'document_start',
 
@@ -680,22 +681,22 @@ export default defineContentScript(
 
     contexto = ctx;
 
-    // Tapar xa, antes de que se pinte nada. O tempo máximo conta desde
-    // que empezou a cargar: se xa pasou (un servidor moi lento), non se
-    // tapa.
+    // Mostrar o overlay xa, antes de que se pinte nada. O tempo máximo
+    // conta desde que empezou a cargar: se xa pasou (un servidor moi
+    // lento), non se mostra.
     // performance.now() dá o tempo en milisegundos desde que se empezou
     // a cargar a páxina
-    const tempoRestante = TEMPO_TAPA_MS - performance.now();
+    const tempoRestante = TEMPO_OVERLAY_MS - performance.now();
 
     if (tempoRestante > 0)
     {
-      tapar();
+      mostrarOverlay();
 
       // Só para depuración.
-      rexistrarTapa('posta');
+      rexistrarOverlay('posto');
 
-      // Quítase a tapa ao tempo máximo.
-      programarFinTapa(tempoRestante);
+      // Quítase o overlay ao tempo máximo.
+      programarFinOverlay(tempoRestante);
     }
 
     // Crear o observador. Cada aviso programa o freno.
@@ -706,12 +707,12 @@ export default defineContentScript(
     });
 
     // Se a extensión se actualiza ou se desactiva coa pestana aberta,
-    // deixar de controlar e destapar
+    // deixar de controlar e quitar o overlay
     ctx.onInvalidated(() =>
     {
       observando = false;
       observador.disconnect();
-      quitarTapa('extensión actualizada');
+      quitarOverlay('extensión actualizada');
     });
 
     // Empezar a analizar cando remate o HTML: antes, a páxina está a

@@ -1,37 +1,47 @@
-// Tapa: cobre a páxina mentres se fai a primeira análise, para que unha
-// web de xogo non se chegue a ver antes de bloqueala.
+// Overlay: cobre a páxina mentres se fai a primeira análise, para que
+// unha web de xogo non se chegue a ver antes de bloqueala.
 //
 // É unha capa de CSS por riba de todo, coa mesma cor de fondo ca a
 // páxina de bloqueo. Se a páxina parece de xogo, móstrase nela ademais
 // a mensaxe «Comprobando esta web…» coa icona da extensión, para que se
 // saiba quen fai esperar.
+// O CSS vai como texto dentro dun <style>, non nun ficheiro .css.
 //
-// Este ficheiro só fai as accións: tapar, mostrar a mensaxe e destapar.
+// Este ficheiro só fai as accións: mostrar o overlay, engadirlle a
+// mensaxe e retiralo.
 // Cando se fai cada unha decídeo index.ts, segundo o que atope a análise.
 //
-// A páxina tápase, non se esconde: con display: none ou visibility:
-// hidden, innerText devolvería o texto baleiro.
+// A páxina cóbrese, non se esconde: a análise le o texto tal e como se
+// mostra (innerText), e para iso a páxina ten que seguir pintada debaixo.
+// Se se escondese a páxina, innerText fallaría: con visibility: hidden
+// devolve un texto baleiro, e con display: none, todo o texto, tamén o
+// oculto.
 
 import { browser } from 'wxt/browser';   // dirección da icona dentro da extensión
 
 
-// A tapa quítase por dúas vías, por se falla unha:
-//   - normalmente quítaa index.ts, como moito aos TEMPO_TAPA_MS
+// O overlay quítase por dúas vías, por se falla unha:
+//   - normalmente quítao index.ts, como moito aos TEMPO_OVERLAY_MS
 //     contados desde que a páxina empezou a cargar
 //   - se o script deixa de funcionar (un erro, a extensión
-//     actualizada), escóndea o propio CSS aos TEMPO_SEGURIDADE_MS
-//     contados desde que se puxo a tapa
+//     actualizada), escóndeo o propio CSS aos TEMPO_SEGURIDADE_MS
+//     contados desde que se puxo o overlay
 // A segunda leva medio segundo de marxe para non adiantarse nunca á
 // primeira. Valores iniciais: mediranse.
-export const TEMPO_TAPA_MS = 3000;
+export const TEMPO_OVERLAY_MS = 3000;
+
+// Non depende de JavaScript
 const TEMPO_SEGURIDADE_MS = 3500;
 
-// Estilo da tapa: só o fondo. Vai en html::after porque é o último que
-// se pinta: cun z-index igual, queda por riba de calquera elemento da
-// web. Todo leva !important para gañar ás regras da web, menos
-// visibility, que a cambia a animación de seguridade (unha regra con
-// !important gañaríalle).
-const ESTILO_TAPA = `
+// Estilo do overlay sen a mensaxe: unha caixa baleira, da cor de fondo
+// da páxina de bloqueo, que cobre a ventá. A mensaxe engádese despois
+// noutro <style> sobre o mesmo html::after (estiloDaMensaxe).
+// Vai en html::after porque é o último que se pinta: cun z-index igual,
+// queda por riba de calquera elemento da web. Todo leva !important para
+// gañar ás regras da web, menos visibility, que a cambia a animación de
+// seguridade para esconder o overlay (non a páxina): unha regra con
+// !important gañaríalle.
+const ESTILO_OVERLAY = `
 html::after
 {
   content: '' !important;
@@ -59,8 +69,8 @@ html::after
 }
 `;
 
-// Os <style> da tapa e da mensaxe mentres están postos, ou null se non
-let estiloTapa: HTMLStyleElement | null = null;
+// Os <style> do overlay e da mensaxe mentres están postos, ou null se non
+let estiloOverlay: HTMLStyleElement | null = null;
 let estiloMensaxe: HTMLStyleElement | null = null;
 
 
@@ -79,16 +89,16 @@ function engadirEstilo(css: string): HTMLStyleElement
 
 
 /**
- * Tapa a páxina
+ * Cobre a páxina co overlay
  */
-export function tapar(): void
+export function mostrarOverlay(): void
 {
-  if (estiloTapa !== null)
+  if (estiloOverlay !== null)
   {
     return;
   }
 
-  estiloTapa = engadirEstilo(ESTILO_TAPA);
+  estiloOverlay = engadirEstilo(ESTILO_OVERLAY);
 }
 
 
@@ -99,6 +109,8 @@ export function tapar(): void
  * que se vexa nítida en pantallas de alta densidade.
  * Constrúese ao mostrala porque a dirección da icona só se coñece co
  * navegador en marcha.
+ * Todo vai en CSS, sen elementos na páxina: así nin a análise le a
+ * mensaxe nin o observador ve nada novo.
  */
 function estiloDaMensaxe(): string
 {
@@ -131,12 +143,12 @@ html::after
 
 
 /**
- * Mostra a mensaxe e a icona sobre a tapa
+ * Mostra a mensaxe e a icona sobre o overlay
  */
 export function mostrarMensaxe(): void
 {
-  // Só se hai tapa e a mensaxe aínda non está
-  if (estiloTapa === null || estiloMensaxe !== null)
+  // Só se hai overlay e a mensaxe aínda non está
+  if (estiloOverlay === null || estiloMensaxe !== null)
   {
     return;
   }
@@ -146,15 +158,15 @@ export function mostrarMensaxe(): void
 
 
 /**
- * Quita a tapa e a mensaxe de golpe, sen fundido, como mostran os
+ * Quita o overlay e a mensaxe de golpe, sen fundido, como mostran os
  * navegadores as webs
  */
-export function destapar(): void
+export function retirarOverlay(): void
 {
-  if (estiloTapa !== null)
+  if (estiloOverlay !== null)
   {
-    estiloTapa.remove();
-    estiloTapa = null;
+    estiloOverlay.remove();
+    estiloOverlay = null;
   }
 
   if (estiloMensaxe !== null)
@@ -166,11 +178,11 @@ export function destapar(): void
 
 
 /**
- * Se a tapa está posta
+ * Se o overlay está posto
  */
-export function estaTapada(): boolean
+export function haiOverlay(): boolean
 {
-  return estiloTapa !== null;
+  return estiloOverlay !== null;
 }
 
 
