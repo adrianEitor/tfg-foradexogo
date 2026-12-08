@@ -232,7 +232,7 @@ export function extraerBotons(compartimentos: ShadowRoot[]): string
  */
 function seFaiClic(elemento: Element): boolean
 {
-  // closest busca o elemento ou algún que o conteña
+  // closest mira o elemento propio e cara arriba
   if (elemento.closest(SELECTOR_BOTONS) !== null)
   {
     return true;
@@ -323,6 +323,7 @@ export function extraerDatosBuscadores(): string[]
 {
   const bloques: string[] = [];
 
+  // Busca en todo o documento (estos bloques adoitan ir no <head>)
   for (const script of document.querySelectorAll('script[type="application/ld+json"]'))
   {
     const texto = script.textContent;
