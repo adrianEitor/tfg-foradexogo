@@ -1,0 +1,28 @@
+# Todo o que xera a compilación desde VS Code (PDF incluído) vai a build/
+build/
+
+# As figuras .eps convértense a PDF ao lado da orixinal, en figuras/
+*-eps-converted-to.pdf
+
+# Rede de seguridade: auxiliares de LaTeX por se algo se compila fóra de build/
+*.aux
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.synctex(busy)
+*.toc
+
+# Bibliografía
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+
+# Presentación (beamer)
+*.nav
+*.snm
+*.vrb

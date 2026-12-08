@@ -1,0 +1,45 @@
+# BOTÓNS FORTES
+#
+# Valor: 2 puntos de funcionalidade (forte). Varias valen o mesmo ca unha.
+# A decisión (cando chegan os puntos para bloquear) está en analise/puntuacion.ts.
+#
+# Textos de botóns e ligazóns que só teñen sentido nunha web que ofrece
+# xogo. Son sinais de funcionalidade: a páxina permite xogar, non só
+# fala de xogo.
+#
+# Só se miran os elementos nos que se fai clic (botóns, ligazóns,
+# botóns de formulario) con texto curto, de ata 6 palabras. Non se miran
+# as ligazóns dentro dos titulares das noticias. Se o botón só ten unha
+# icona, lese a súa descrición (aria-label).
+#
+# Criterio: un botón é forte se non aparece fóra das webs de xogo.
+# Se ten outros usos (bancos, transporte, webs de empresas...), vai á
+# lista débil.
+#
+# Fontes:
+#   RD 958/2020          Real Decreto 958/2020, que regula a publicidade do
+#                        xogo en liña (art. 13.6: diñeiro real)
+#   linguaxe do sector   expresión que usan as webs de xogo pero que a
+#                        norma non recolle
+#
+# Formato: unha expresión por liña, en minúsculas, con cada variante na
+# súa liña. Búscase dentro do texto do botón: «haz tu apuesta» xa
+# recoñece «Haz tu apuesta ahora», así que non se inclúe unha expresión
+# que contén outra.
+
+# Xogar con diñeiro
+jugar con dinero real
+jugar por dinero real
+juega con dinero real
+juega por dinero real
+play for real
+
+# Apostar (linguaxe do sector)
+apostar ahora
+apostar ya
+apuesta ya
+apuesta ahora
+haz tu apuesta
+realizar apuesta
+place bet
+bet now

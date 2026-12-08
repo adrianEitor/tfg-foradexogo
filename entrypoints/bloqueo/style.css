@@ -1,0 +1,113 @@
+/* Cores: as mesmas ca o popup, en versión clara e escura segundo o sistema.
+   Contraste suficiente. */
+:root
+{
+  --fondo: #ffffff;
+  --texto: #1d1d1f;
+  --texto-suave: #6e6e73;
+  --boton-activo: #3a3a3c;
+  color-scheme: light dark;
+}
+
+/* Estilos para o modo escuro */
+@media (prefers-color-scheme: dark)
+{
+  :root
+  {
+    --fondo: #1c1c1e;
+    --texto: #f5f5f7;
+    --texto-suave: #a1a1a6;
+    --boton-activo: #d1d1d6;
+  }
+}
+
+/* Corpo: ocupa toda a xanela e centra o contido en vertical e horizontal */
+body
+{
+  box-sizing: border-box;
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* Bloque central: ancho limitado para que as liñas se lean ben */
+main
+{
+  max-width: 420px;
+  text-align: center;
+}
+
+img
+{
+  display: block;
+  margin: 0 auto 24px;
+}
+
+h1
+{
+  margin: 0 0 12px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.explicacion
+{
+  margin: 0 0 20px;
+  color: var(--texto-suave);
+}
+
+/* Detalles: máis pequenos, co dominio destacado */
+.detalles
+{
+  margin: 0 0 32px;
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+.dominio
+{
+  color: var(--texto);
+  font-weight: 500;
+}
+
+/* Separador entre o dominio e a fonte, só cando se mostran os dous */
+.dominio:not([hidden]) + .fonte:not([hidden])::before
+{
+  content: " - ";
+}
+
+/* Botón: contraste máximo (texto sobre fondo invertido) e área de
+   pulsación ampla, de polo menos 44 px de alto */
+button
+{
+  min-height: 44px;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 10px;
+  background: var(--texto);
+  color: var(--fondo);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+button:hover
+{
+  background: var(--boton-activo);
+}
+
+/* Contorno visible ao navegar co teclado */
+button:focus-visible
+{
+  outline: 2px solid var(--texto);
+  outline-offset: 3px;
+}

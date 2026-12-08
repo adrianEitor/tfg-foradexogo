@@ -1,0 +1,161 @@
+%
+% Ficheiro principal da memoria (modelo oficial tipo B da ETSE).
+% Compílase con latexmk (pdflatex). Desde VS Code, LaTeX Workshop
+% compila ao gardar e deixa o resultado en build/.
+%
+
+\documentclass[12pt,twoside,a4paper]{book}
+% pódense engadir todos os packages necesarios
+\usepackage[utf8]{inputenc}
+% \usepackage[latin1]{inputenc}
+\usepackage[T1]{fontenc}  % letras con til como un só carácter: PDF buscable e mellor guionizado
+\usepackage{lmodern}      % versión moderna da mesma tipografía (Computer Modern)
+\usepackage[galician]{babel}
+% \usepackage[spanish]{babel}
+\usepackage{graphicx}
+\usepackage[dvips]{epsfig}
+\usepackage{amssymb}
+\usepackage{eurosym}
+\usepackage{float}
+\usepackage{latexsym}
+\usepackage{a4}
+\usepackage{listings}
+
+% Columna de cadro aliñada á esquerda, para evitar ocos en columnas estreitas: L{3cm}.
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{multirow}     % celas que ocupan varias filas nos cadros
+
+% Notas en vermello que se ven no PDF: o que cambiará na fase seguinte.
+% Uso: \pendente{texto}. Antes da entrega, buscar \pendente e borralas todas.
+\usepackage{xcolor}
+\newcommand{\pendente}[1]{\textcolor{red}{[Pendente: #1]}}
+
+% --- Figuras con TikZ ---
+% Os diagramas debúxanse con TikZ. Os estilos defínense aquí unha soa vez
+% para que todas as figuras da memoria teñan o mesmo aspecto.
+\usepackage{tikz}
+\usetikzlibrary{positioning, fit, backgrounds, arrows.meta, calc}
+% Azul da USC, tomado do logotipo da portada.
+\definecolor{usc}{RGB}{0,73,144}
+\tikzset
+{
+    base/.style      = {font=\footnotesize, align=center, inner sep=4pt, minimum height=0.75cm},
+    script/.style    = {base, rectangle, rounded corners=3pt, draw=usc, fill=usc!10, font=\footnotesize\ttfamily},
+    ficheiro/.style  = {base, rectangle, draw=black!55, fill=black!4, font=\footnotesize\ttfamily},
+    apoio/.style     = {ficheiro, dashed},
+    compoñente/.style = {base, rectangle, rounded corners=3pt, draw=usc, fill=white},
+    zona/.style      = {draw=black!35, rounded corners=6pt, inner sep=7pt},
+    nomezona/.style  = {font=\small\bfseries, inner sep=2pt},
+    etapa/.style     = {font=\footnotesize\itshape, text=black!60},
+    fonte/.style     = {font=\footnotesize\itshape, text=black!70},
+    frecha/.style    = {-{Stealth[length=2mm]}, draw=black!70},
+}
+
+% --- Bibliografía ---
+% Fichas en bibliografia.bib, numeradas pola orde na que se citan con \cite{clave}.
+\usepackage{csquotes}
+\usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
+\addbibresource{bibliografia.bib}
+
+% Os URL longos pódense partir entre letras e números, pero só como último recurso.
+\setcounter{biburlnumpenalty}{9000}
+\setcounter{biburlucpenalty}{9000}
+\setcounter{biburllcpenalty}{9000}
+
+% --- Ligazóns no PDF (cárgase despois dos demais paquetes) ---
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\hypersetup
+{
+    pdftitle={Desenvolvemento dunha extensión de navegador para a detección e bloqueo de sitios web de apostas en liña},
+    pdfauthor={Adrián Eitor Morrazo}
+}
+
+% --- Dominios e ficheiros: como \texttt, pero pártense ao final da liña ---
+% Dentro non se escapa nada. Non usalos en \caption nin con tiles ou ñ.
+% Os dominios pártense nos puntos; os ficheiros nunca se parten e pasan
+% enteiros á liña seguinte.
+\DeclareUrlCommand\dominio{\urlstyle{tt}}
+\DeclareUrlCommand\ficheiro{\urlstyle{tt}\def\UrlBreaks{}\def\UrlBigBreaks{}}
+
+% Permite abrir algo máis os espazos para que as palabras longas non saian da marxe.
+\setlength{\emergencystretch}{2em}
+
+% Ao premer nunha referencia, o PDF salta ao comezo da figura ou do cadro
+% e non á súa lenda.
+\usepackage[hypcap=true]{caption}
+
+% babel-galician escribe os números romanos en versalitas e hyperref non sabe
+% pasalas ao texto dos marcadores: sen isto daría un aviso por cada páxina romana.
+\makeatletter
+\pdfstringdefDisableCommands{\let\gl@msc\relax}
+\makeatother
+
+% Nomes en galego para \autoref (hyperref non os trae).
+% Uso: \label{fig:nome} despois do \caption; prefixos fig:, cad:, cap:, sec:.
+\addto\extrasgalician
+{%
+    \def\figureautorefname{\figurename}%
+    \def\tableautorefname{\tablename}%
+    \def\chapterautorefname{Capítulo}%
+    \def\appendixautorefname{Apéndice}%
+    \def\sectionautorefname{Sección}%
+    \def\subsectionautorefname{Subsección}%
+    \def\subsubsectionautorefname{Subsección}%
+    \def\equationautorefname{Ecuación}%
+}
+
+
+\addto\captionsgalician{\def\contentsname{Índice xeral}}
+
+
+\begin{document}
+% A portada numérase con letras (non se ven) para que as súas páxinas
+% non coincidan coas páxinas 1 e 2 da introdución nas ligazóns do PDF.
+\pagenumbering{Alph}
+\include{capitulos/titulo}
+\cleardoublepage
+\include{capitulos/certificacion} % paxina de certificación (optativa)
+\cleardoublepage
+\include{capitulos/agradecementos} % paxina de agradecementos (optativa)
+\cleardoublepage
+\include{capitulos/resumo} % páxina de resumo
+
+\cleardoublepage
+\pagestyle{plain}
+\tableofcontents
+\listoffigures
+\listoftables
+
+% Agora incluimos os capítulos. Cambiamos a numeración e as cabeceiras
+\cleardoublepage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\pagestyle{headings}
+\include{capitulos/introducion}
+\cleardoublepage
+\include{capitulos/requisitos}
+\cleardoublepage
+\include{capitulos/deseno}
+\cleardoublepage
+\include{capitulos/probas}
+\cleardoublepage
+% \include{capitulos/exemplos}  % modelo de exemplo: borrar antes da entrega (e as súas fichas do .bib)
+%
+% Engadir os capitulos que fagan falta
+%
+\cleardoublepage
+\include{capitulos/conclusions}
+
+% Aquí empezan os apéndices
+\appendix
+\cleardoublepage
+\include{capitulos/manual-tecnico}
+\cleardoublepage
+\include{capitulos/manual-usuario}
+\cleardoublepage
+\include{capitulos/licenza}
+\cleardoublepage
+\include{capitulos/bibliografia}
+
+\end{document}

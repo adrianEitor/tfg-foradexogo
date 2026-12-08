@@ -1,0 +1,29 @@
+\chapter{Introdución}
+\label{cap:introducion}
+
+%   Texto orixinal do modelo:
+%   "Obxectivos Xerais, Relación da Documentación que conforma a Memoria,
+%   Descrición do Sistema, Información Adicional de Interese (métodos,
+%   técnicas ou arquitecturas utilizadas, xustificación da súa elección, etc.)."
+%
+% BORRADOR. Os obxectivos son os oficiais do traballo. No principal cambiouse
+% «á prevención do xogo en liña» por «a restrinxir e dificultar o acceso», a petición dos titores.
+% O resto do capítulo está pendente.
+
+\pendente{engadir seccións de motivación, estado da arte e estrutura da memoria. No estado da arte, partir de que o habitual é o bloqueo por DNS, que só ve o nome do dominio, e xustificar por que unha extensión, que ve o contido da páxina. Engadir tamén unha descrición breve das extensións Manifest V3 e das súas regras.}
+
+\section{Obxectivos}
+\label{sec:obxectivos}
+
+O obxectivo principal deste traballo é deseñar, implementar e avaliar unha extensión de navegador orientada a restrinxir e dificultar o acceso ao xogo en liña, capaz de identificar e bloquear sitios web de apostas combinando o filtrado de dominios coa análise local do contido da páxina.
+
+Para iso, defínense os seguintes obxectivos específicos:
+
+\begin{enumerate}
+    \item Revisar a literatura e as ferramentas actuais, analizar o estándar Manifest V3 e recompilar listaxes públicas de dominios de apostas (listas DNS existentes e operadores rexistrados en España) xunto con vocabulario específico do sector.
+    \item Crear a estrutura base da extensión empregando frameworks actuais de desenvolvemento web, implementando os mecanismos de interceptación e bloqueo visual da páxina no cliente, ademais de explorar mecanismos de control de acceso para dificultar a súa desactivación.
+    \item Implementar o filtrado a nivel de URL mediante unha selección optimizada de dominios coñecidos e detección de patróns.
+    \item Desenvolver a análise local do DOM e texto da páxina para identificar termos, estruturas ou elementos propios das plataformas de xogo en liña.
+    \item Implementar a lóxica de decisión mediante un sistema de regras con puntuación e/ou clasificador.
+    \item Validar o funcionamento e rendemento da extensión cun conxunto de páxinas de proba.
+\end{enumerate}

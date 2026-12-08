@@ -8,9 +8,9 @@ Entradas:
     data/allowlist.txt              dominios que nunca se bloquean
 
 Saídas (regras estáticas de declarativeNetRequest para Chrome):
-    public/rules/dgoj.json          unha regra cos dominios da DGOJ
-    public/rules/hagezi.json        unha regra cos dominios de Hagezi
-    public/rules/marcas.json        unha regra con expresión regular por marca
+    public/rules/dgoj.json          dúas regras cos dominios da DGOJ
+    public/rules/hagezi.json        dúas regras cos dominios de Hagezi
+    public/rules/marcas.json        dúas regras con expresión regular por marca
 
 Uso: python scripts/build_rules.py
 
@@ -22,10 +22,14 @@ As regras de dominios usan "requestDomains", que bloquea o dominio
 indicado e TODOS os seus subdominios: betfair.es bloquea tamén
 www.betfair.es e apuestas.betfair.es.
 
-Bloquéanse dous tipos de peticións:
-    main_frame  a páxina que se abre
-    sub_frame   os iframes, para que unha web de xogo non se poida
-                mostrar dentro doutra web que non estea nas listas
+Cada lista ou marca xera dúas regras, unha por tipo de petición:
+    main_frame  a páxina que se abre: redirixe á páxina de bloqueo
+                da extensión, que indica que fonte recoñeceu a web
+    sub_frame   os iframes: bloquéanse sen máis, para que unha web de
+                xogo non se poida mostrar dentro doutra web
+
+Os iframes non se redirixen porque a páxina de bloqueo aparecería
+metida nun recadro dentro doutra web, a miúdo nun anuncio.
 """
 
 # Módulos da biblioteca estándar: veñen incluídos con Python
@@ -50,8 +54,23 @@ FICHEIRO_ALLOWLIST = RAIZ / "data" / "allowlist.txt"
 # Carpeta onde se gardan as regras. WXT copia public/ á extensión.
 CARPETA_SAIDA = RAIZ / "public" / "rules"
 
-# Tipos de petición que se bloquean
-TIPOS = ["main_frame", "sub_frame"]
+# Páxina de bloqueo da extensión. WXT xera bloqueo.html na raíz da
+# extensión a partir de entrypoints/bloqueo/ (compróbase en .output/).
+PAXINA_BLOQUEO = "/bloqueo.html"
+
+# Prioridade de cada fonte. Se varias recoñecen a mesma web, Chrome
+# aplica a regra de maior prioridade. Con prioridades distintas, a
+# páxina de bloqueo indica sempre a mesma fonte: primeiro a lista
+# oficial da DGOJ. Con prioridades iguais, Chrome non garante cal gaña.
+#
+# Non cambia que se bloquea, só a fonte que se mostra. As futuras
+# excepcións (regras "allow") necesitarán unha prioridade maior ca estas.
+# De fonte máis fiable a menos fiable.
+PRIORIDADES = {
+    "dgoj": 3,
+    "hagezi": 2,
+    "marcas": 1,
+}
 
 # Forma dun dominio válido: partes de letras, números e guións
 # separadas por puntos (betfair.es, apuestas.marca.es). Por partes:
@@ -133,21 +152,52 @@ def preparar_dominios(entradas, nome_fonte):
     return dominios
 
 
-def regra_dominios(dominios):
-    """Crea unha regra que bloquea todos os dominios dunha lista."""
+def regras_bloqueo(condicion, nome_fonte, primeiro_id):
+    """Crea as dúas regras que bloquean o que recoñece unha condición."""
 
-    # Unha soa regra con todos os dominios: Chrome conta regras, non
-    # dominios, así que a lista de Hagezi enteira ocupa unha regra.
-    # O id só ten que ser único dentro de cada ficheiro de regras.
-    return {
-        "id": 1,
-        "priority": 1,
-        "action": {"type": "block"},
-        "condition": {
-            "requestDomains": sorted(dominios),
-            "resourceTypes": TIPOS,
+    prioridade = PRIORIDADES[nome_fonte]
+
+    # main_frame (a páxina que se abre) redirixe á páxina de bloqueo.
+    # O parámetro ?fonte= indica que lista recoñeceu a web.
+    destino = f"{PAXINA_BLOQUEO}?fonte={nome_fonte}"
+
+    condicion_paxina = dict(condicion)
+    condicion_paxina["resourceTypes"] = ["main_frame"]
+
+    redirixir = {
+        "id": primeiro_id,
+        "priority": prioridade,
+        "action": {
+            "type": "redirect",
+            "redirect": {"extensionPath": destino},
         },
+        "condition": condicion_paxina,
     }
+
+    # sub_frame (os iframes) bloquéase sen máis: se se redirixise,
+    # a páxina de bloqueo aparecería nun recadro dentro doutra web
+    condicion_iframe = dict(condicion)
+    condicion_iframe["resourceTypes"] = ["sub_frame"]
+
+    bloquear = {
+        "id": primeiro_id + 1,
+        "priority": prioridade,
+        "action": {"type": "block"},
+        "condition": condicion_iframe,
+    }
+
+    return [redirixir, bloquear]
+
+
+def regras_dominios(dominios, nome_fonte):
+    """Crea as regras que bloquean todos os dominios dunha lista."""
+
+    # Chrome conta regras, non dominios: a lista de Hagezi enteira
+    # ocupa dúas regras (redirixir e bloquear). Os ids só teñen que
+    # ser únicos dentro de cada ficheiro de regras.
+    condicion = {"requestDomains": sorted(dominios)}
+
+    return regras_bloqueo(condicion, nome_fonte, 1)
 
 
 def regex_marca(marca):
@@ -171,21 +221,18 @@ def regex_marca(marca):
 
 
 def regras_marcas(marcas):
-    """Crea unha regra con expresión regular por cada marca."""
+    """Crea dúas regras con expresión regular por cada marca."""
 
     regras = []
 
-    # enumerate numera as marcas desde 1: cada regra precisa un id distinto
+    # enumerate numera as marcas desde 1. Cada regra precisa un id
+    # distinto e cada marca ocupa dous seguidos: 1 e 2, 3 e 4...
     for numero, marca in enumerate(marcas, start=1):
-        regras.append({
-            "id": numero,
-            "priority": 1,
-            "action": {"type": "block"},
-            "condition": {
-                "regexFilter": regex_marca(marca),
-                "resourceTypes": TIPOS,
-            },
-        })
+        condicion = {"regexFilter": regex_marca(marca)}
+        primeiro_id = 2 * numero - 1
+
+        for regra in regras_bloqueo(condicion, "marcas", primeiro_id):
+            regras.append(regra)
 
     return regras
 
@@ -248,7 +295,7 @@ def main():
     entradas_allowlist = ler_lista(FICHEIRO_ALLOWLIST)
     allowlist = preparar_dominios(entradas_allowlist, "allowlist")
 
-    # 2. Xerar unha regra por cada lista de dominios
+    # 2. Xerar as regras de cada lista de dominios
     listas = {}
 
     for nome, ficheiro in FONTES.items():
@@ -266,11 +313,11 @@ def main():
         if not dominios:
             raise SystemExit(f"ERRO: a lista {nome} quedou baleira.")
 
-        gardar(nome, [regra_dominios(dominios)])
+        gardar(nome, regras_dominios(dominios, nome))
         listas[nome] = dominios
         print(f"{nome}: {len(dominios)} dominios ({len(permitidos)} quitados pola allowlist)")
 
-    # 3. Xerar unha regra por cada marca. set() quita as repetidas
+    # 3. Xerar as regras de cada marca. set() quita as repetidas
     #    e sorted() ordénaas alfabeticamente.
     marcas = sorted(set(ler_lista(FICHEIRO_MARCAS)))
 
@@ -279,8 +326,11 @@ def main():
         if not MARCA_VALIDA.match(marca):
             raise SystemExit(f"ERRO: marca non válida en brands.txt: {marca!r}")
 
-    gardar("marcas", regras_marcas(marcas))
-    print(f"marcas: {len(marcas)} regras con expresión regular")
+    # O número de regras cóntase en vez de calcularse: así o mensaxe
+    # segue sendo correcto aínda que cambie cantas regras xera cada marca
+    regras = regras_marcas(marcas)
+    gardar("marcas", regras)
+    print(f"marcas: {len(marcas)} marcas ({len(regras)} regras)")
 
     # 4. Dato informativo: dominios que aparecen nas dúas listas
     comuns = listas["dgoj"] & listas["hagezi"]

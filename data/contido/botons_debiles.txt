@@ -1,0 +1,55 @@
+# BOTÓNS DÉBILES
+#
+# Valor: 1 punto de funcionalidade (débil). Varias valen o mesmo ca unha.
+# A decisión (cando chegan os puntos para bloquear) está en analise/puntuacion.ts.
+#
+# Textos de botóns e ligazóns habituais nas webs de xogo, pero que
+# tamén teñen outros usos.
+#
+# Só se miran os elementos nos que se fai clic con texto curto, como
+# nos fortes.
+#
+# Criterio: botóns do xogo con outros usos (depositar nun banco, xirar
+# unha imaxe, xogar a un videoxogo, activar un bono de transporte).
+# Quedan fóra os xenéricos que están en case calquera web: regístrate,
+# únete, iniciar sesión, sign up, join, play, demo, retirar.
+#
+# Fontes: linguaxe do sector (expresión que usan as webs de xogo pero
+# que a norma non recolle).
+#
+# Formato: como nos fortes.
+
+# Apostar: tamén en webs de empresas («Apostar por el talento»)
+apostar
+
+# Depositar: tamén en bancos e webs de investimento
+depositar
+deposita
+deposit
+
+# Xirar: tamén en editores de imaxes e ruletas de descontos das tendas
+girar
+spin
+
+# Xogar: tamén en webs de videoxogos
+jugar
+juega
+modo demo
+play now
+free play
+play demo
+
+# Bonos: tamén bonos de transporte, de datos móbiles ou o Bono Cultural
+reclamar bono
+reclamar el bono
+reclamar tu bono
+obtener bono
+obtener el bono
+consigue tu bono
+activar bono
+activar el bono
+claim bonus
+claim your bonus
+
+# Pechar unha aposta antes de tempo; en inglés tamén é financeiro
+cash out

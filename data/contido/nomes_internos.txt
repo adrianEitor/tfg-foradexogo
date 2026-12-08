@@ -1,0 +1,23 @@
+# NOMES INTERNOS
+#
+# Valor: 1 punto de funcionalidade (débil). Varias valen o mesmo ca unha.
+# A decisión (cando chegan os puntos para bloquear) está en analise/puntuacion.ts.
+#
+# Palabras que se buscan nos atributos class e id dos elementos da
+# páxina.
+#
+# Só contan palabras enteiras: «bet» conta en «bet-slip», pero non en
+# «alphabet» nin en «better».
+#
+# Criterio: palabras que case só usan as webs de xogo. Quedan fóra as
+# que tamén usan outras webs: odd (filas alternas das táboas), slot,
+# game, provider, promo, promotion, sport, live, score, match.
+#
+# Formato: unha palabra por liña.
+
+bet
+bets
+odds
+bonus
+bonuses
+slots

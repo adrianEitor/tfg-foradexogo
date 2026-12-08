@@ -1,0 +1,91 @@
+# VOCABULARIO DÉBIL
+#
+# Valor: 1 punto de tema (débil). Varias valen o mesmo ca unha.
+# A decisión (cando chegan os puntos para bloquear) está en analise/puntuacion.ts.
+#
+# Expresións do xogo que tamén aparecen ao informar sobre el (noticias,
+# estudos, normativa): falar de xogo non é ofrecer xogo.
+#
+# Quedan fóra:
+#   - palabras xenéricas: juego, jugar, premio, ganar, sorteo, suerte, bote
+#   - palabras con usos figurados, que só entran en expresións compostas:
+#     apuesta, apostar, bono, cuota, bet, odds («bono social»)
+#   - expresións máis frecuentes fóra do xogo: depósito mínimo, primer
+#     depósito, cuota mínima, cashback, minimum deposit, deposit bonus
+#   - textos de botóns (cash out): van nas listas de botóns, para que un
+#     mesmo botón non dea tema e funcionalidade á vez
+#
+# Fontes:
+#   Lei 13/2011          regulación do xogo (art. 3: tipos de xogo)
+#   RD 958/2020          publicidade do xogo en liña (art. 13: promocións)
+#   linguaxe do sector   expresión das webs de xogo que a norma non recolle
+#
+# Formato: unha expresión por liña, en minúsculas; cada variante na súa
+# liña. Non se inclúe unha expresión que xa contén outra («casino online»
+# sobra, porque xa está «casino»).
+
+# Tipos de xogo
+apuesta deportiva
+apuestas deportivas
+1x2                        # resultado dun partido (1, X ou 2); tamén na Quiniela
+apuesta hípica
+apuestas hípicas
+apostante
+apostantes
+lotería
+loterías
+póquer
+poker
+ruleta
+bingo
+
+# Linguaxe do sector, tamén usada na prensa
+casa de apuestas
+casas de apuestas
+apuestas online
+apuestas en línea
+apuestas en vivo
+apuestas en directo
+casino
+casinos
+tragaperras
+tragamonedas
+blackjack
+jackpot
+slots                      # en España úsase moito; «slot» en singular non (hardware, aeroportos)
+plinko                     # xogo de casino, pero tamén concurso de televisión
+rollover                   # requisitos de aposta dun bono; en finanzas tamén se usa
+
+# Pronósticos deportivos (webs que din a que apostar)
+apuesta del día
+apuestas del día
+pronóstico deportivo
+pronósticos deportivos
+stake
+pick
+
+# Condicións que tamén saen nas noticias
+apuesta máxima
+cuenta de juego
+cuentas de juego
+
+# Loterías do Estado e da ONCE: tamén se bloquean porque son xogo
+euromillones
+la primitiva               # con artigo: «primitiva» soa ten outros usos
+bonoloto
+quiniela
+quinielas
+cupón de la once
+cuponazo
+eurojackpot
+
+# Inglés
+betting
+sportsbook
+bookmaker
+bookmakers
+slot machine
+slot machines
+roulette
+gambling
+lottery

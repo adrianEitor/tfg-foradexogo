@@ -130,24 +130,6 @@ def obter_fichas_operadores():
     return fichas
 
 
-def obter_dominios(url_ficha):
-    """Le o bloque "Lista de dominios" da ficha dun operador."""
-
-    html = descargar_html(url_ficha)
-
-    # Ligazóns <a> dentro do bloque <div class="field--name-field-links">.
-    # Se o operador non ten ese bloque, a lista queda baleira.
-    ligazons = html.select("div.field--name-field-links a")
-
-    # O dominio sae do atributo href de cada ligazón
-    dominios = []
-
-    for ligazon in ligazons:
-        dominios.append(normalizar(ligazon["href"]))
-
-    return dominios
-
-
 def normalizar(url):
     """Converte unha URL nun dominio limpo: https://www.Betfair.es/x → betfair.es"""
 
@@ -176,6 +158,24 @@ def normalizar(url):
     # Os demais subdominios consérvanse: quitar tamén "apuestas." de
     # apuestas.marca.es bloquearía www.marca.es, que leva ao xornal Marca.
     return dominio.removeprefix("www.")
+
+
+def obter_dominios(url_ficha):
+    """Le o bloque "Lista de dominios" da ficha dun operador."""
+
+    html = descargar_html(url_ficha)
+
+    # Ligazóns <a> dentro do bloque <div class="field--name-field-links">.
+    # Se o operador non ten ese bloque, a lista queda baleira.
+    ligazons = html.select("div.field--name-field-links a")
+
+    # O dominio sae do atributo href de cada ligazón
+    dominios = []
+
+    for ligazon in ligazons:
+        dominios.append(normalizar(ligazon["href"]))
+
+    return dominios
 
 
 def gardar(dominios, num_operadores):

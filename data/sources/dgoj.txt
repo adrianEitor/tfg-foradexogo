@@ -1,6 +1,6 @@
 # Dominios de operadores de xogo con licencia en España
 # Fonte: https://www.ordenacionjuego.es/operadores-juego/operadores-licencia/operadores
-# Data: 2026-11-09
+# Data: 2026-11-21
 # Operadores: 78
 # Dominios: 131
 1xbet.es
