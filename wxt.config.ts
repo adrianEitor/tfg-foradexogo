@@ -10,8 +10,12 @@ export default defineConfig(
     name: 'FóraDeXogo',
     description: 'Extensión de navegador para a detección e bloqueo de sitios web de apostas en liña.',
 
-    // Permisos necesarios. declarativeNetRequest aplica as regras de bloqueo.
-    permissions: ['declarativeNetRequest'],
+    // Permisos necesarios:
+    //   declarativeNetRequest → aplica as regras de bloqueo
+    //   storage               → garda os datos do control de acceso
+    //   alarms                → avisa cando empeza ou acaba unha pausa
+    // storage e alarms non engaden ningún aviso ao instalar.
+    permissions: ['declarativeNetRequest', 'storage', 'alarms'],
 
     // Permiso sobre todas as webs http e https. As regras "redirect"
     // necesítano para levar á páxina de bloqueo (as "block" non), e a
