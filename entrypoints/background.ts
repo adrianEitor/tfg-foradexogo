@@ -107,7 +107,7 @@ async function aplicarEstado(motivo: string): Promise<void>
       texto = new Date(cambio).toLocaleTimeString();
     }
 
-    console.log('[FóraDeXogo] motivo: ' + motivo + ', estado: ' + estado + ', próximo cambio: ' + texto);
+    console.log('[ForaDeXogo] motivo: ' + motivo + ', estado: ' + estado + ', próximo cambio: ' + texto);
   }
 }
 
@@ -132,7 +132,7 @@ function aplicarEnOrde(motivo: string): void
   // catch: se falla, apuntalo e deixar a cola lista para a seguinte
   cola = seguinte.catch((erro) =>
   {
-    console.error('[FóraDeXogo] Non se puido aplicar o estado:', erro);
+    console.error('[ForaDeXogo] Non se puido aplicar o estado:', erro);
   });
 }
 

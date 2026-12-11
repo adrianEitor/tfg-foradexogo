@@ -16,6 +16,10 @@
 // quítase ao momento; se parece, mantense ata o tempo máximo, por se
 // chega o que falta para bloqueala.
 //
+// Se a protección está en pausa (control de acceso), quítase o overlay
+// e non se analiza a páxina. Só se mira ao cargala: unha pausa que
+// empeza ou acaba coa páxina aberta cóntase na seguinte carga.
+//
 // Orde do ficheiro: cada función defínese antes de usala.
 
 import { defineContentScript } from 'wxt/utils/define-content-script';    // declara o script para WXT
@@ -54,6 +58,9 @@ import {                                                                  // lec
   extraerNomes,
   extraerDatosBuscadores,
 } from './extraccion';
+import { lerDatos } from '@/control_acceso/datos';                       // horas da pausa
+import type { Datos } from '@/control_acceso/datos';                     // datos xa comprobados
+import { calcularEstado } from '@/control_acceso/estado';                // estado da protección
 
 
 // Freno: a páxina ten que levar este tempo sen cambios para volver
@@ -656,6 +663,44 @@ function empezar(): void
 }
 
 
+/**
+ * Mira se a protección está en pausa. Se o está, quita o overlay xa,
+ * sen esperar a que remate o HTML, para que a páxina se vexa canto
+ * antes.
+ *
+ * Se non se pode ler o almacenamento, considérase que non hai pausa: a
+ * protección séguese aplicando.
+ */
+async function comprobarPausa(): Promise<boolean>
+{
+  // Ler as horas da pausa. É o único paso que pode fallar.
+  let datos: Datos;
+
+  try
+  {
+    datos = await lerDatos();
+  }
+  catch (erro)
+  {
+    console.error('[ForaDeXogo] Non se puido ler o estado da protección:', erro);
+    return false;
+  }
+
+  // Calcular o estado coa hora actual. Unha pausa pedida aínda non
+  // conta: a protección segue activa ata que acabe a espera.
+  const estado = calcularEstado(datos.pausaDesde, datos.pausaAta, Date.now());
+
+  if (estado !== 'enPausa')
+  {
+    return false;
+  }
+
+  quitarOverlay('protección en pausa');
+
+  return true;
+}
+
+
 // Ferramenta de WXT para configurar o script.
 export default defineContentScript(
 {
@@ -715,10 +760,23 @@ export default defineContentScript(
       quitarOverlay('extensión actualizada');
     });
 
+    // Preguntar xa se a protección está en pausa, sen esperar a
+    // resposta: chega en poucos milisegundos, mentres o navegador segue
+    // lendo o HTML
+    const enPausa = comprobarPausa();
+
     // Empezar a analizar cando remate o HTML: antes, a páxina está a
-    // medio ler
-    ctx.addEventListener(document, 'DOMContentLoaded', () =>
+    // medio ler. O aviso rexístrase xa, para non perdelo; dentro
+    // espérase á resposta da pausa, que case sempre xa chegou.
+    ctx.addEventListener(document, 'DOMContentLoaded', async () =>
     {
+      const pausa = await enPausa;
+
+      if (pausa)
+      {
+        return;
+      }
+
       empezar();
     });
   },
