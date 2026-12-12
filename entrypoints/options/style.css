@@ -1,0 +1,329 @@
+/* Páxina de opcións, co aspecto das listas agrupadas dos axustes do
+   sistema. Cores: a mesma familia ca a páxina de bloqueo e o popup, en
+   versión clara e escura segundo o sistema. */
+:root
+{
+  --fondo: #f2f2f7;
+  --grupo: #ffffff;
+  --texto: #1d1d1f;
+  --texto-suave: #636366;
+  --separador: #d1d1d6;
+  --control: #e8e8ed;
+  --control-escollido: #ffffff;
+  --verde: #34c759;
+  --laranxa: #ff9500;
+  --fondo-pausa: #fff6e8;
+  --borde-pausa: #ffcf8a;
+  color-scheme: light dark;
+}
+
+/* Modo escuro: o mesmo fondo ca a páxina de bloqueo. A tarxeta en pausa
+   non leva fondo laranxa (sobre gris escuro vese marrón): só o borde. */
+@media (prefers-color-scheme: dark)
+{
+  :root
+  {
+    --fondo: #1c1c1e;
+    --grupo: #2c2c2e;
+    --texto: #f5f5f7;
+    --texto-suave: #a1a1a6;
+    --separador: #3a3a3c;
+    --control: #3a3a3c;
+    --control-escollido: #636366;
+    --verde: #30d158;
+    --laranxa: #ff9f0a;
+    --fondo-pausa: #2c2c2e;
+    --borde-pausa: #ff9f0a;
+  }
+}
+
+/* Corpo: unha columna centrada, de ancho limitado para que as liñas se
+   lean ben */
+body
+{
+  margin: 0;
+  padding: 56px 24px 64px;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+main
+{
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* Cabeceira: icona e nome na mesma liña */
+header
+{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px 4px;
+}
+
+/* Que fai a extensión: debaixo do nome, en gris */
+.descricion
+{
+  margin: 0 4px 28px;
+  color: var(--texto-suave);
+}
+
+h1
+{
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+p
+{
+  margin: 0;
+}
+
+/* Grupo: recadro de esquinas redondeadas que xunta filas */
+.grupo
+{
+  background: var(--grupo);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* Título pequeno en maiúsculas enriba de cada grupo */
+.cabeceira
+{
+  margin: 32px 16px 8px;
+  color: var(--texto-suave);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* Fila: texto á esquerda e control á dereita. En pantallas estreitas,
+   o control baixa á liña seguinte. */
+.fila
+{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  min-height: 44px;
+  padding: 10px 16px;
+}
+
+/* Liña entre filas, sangrada á esquerda: en cada fila que teña algunha
+   fila visible antes (~ = calquera irmá anterior, non só a de enriba).
+   Así as filas ocultas non deixan liñas de máis. */
+.fila:not([hidden]) ~ .fila
+{
+  margin-left: 16px;
+  padding-left: 0;
+  border-top: 1px solid var(--separador);
+}
+
+/* Explicación pequena debaixo dun grupo */
+.nota
+{
+  margin: 8px 16px 0;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.suave
+{
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+/* Horas: cifras do mesmo ancho, para que non bailen ao cambiar */
+.hora
+{
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tarxeta de estado */
+.estado
+{
+  padding: 18px 20px;
+  border: 1px solid transparent;
+}
+
+/* En pausa, a tarxeta enteira cambia: vese de esguello que a protección
+   está baixada */
+.estado.pausa
+{
+  background: var(--fondo-pausa);
+  border-color: var(--borde-pausa);
+}
+
+.estado-titulo
+{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* O texto vai aliñado co título, despois do punto */
+.estado-texto,
+.aviso
+{
+  margin-left: 20px;
+}
+
+.estado-texto
+{
+  color: var(--texto-suave);
+}
+
+/* Aviso de recargar as pestanas: recadro propio para que non se perda
+   entre o texto */
+.aviso
+{
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--laranxa);
+  border-radius: 8px;
+  background: var(--control);
+  font-size: 14px;
+}
+
+/* Punto de cor do estado. A cor non vai soa: o texto ao lado di o mesmo. */
+.punto
+{
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--verde);
+}
+
+.estado.pausa .punto,
+.aviso-punto
+{
+  background: var(--laranxa);
+}
+
+.indicador
+{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Control segmentado: radios ocultos á vista pero accesibles co teclado
+   (as frechas moven a selección) */
+.segmentado
+{
+  display: flex;
+  margin: 0;
+  padding: 2px;
+  border: none;
+  border-radius: 9px;
+  background: var(--control);
+}
+
+.segmentado input
+{
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmentado label
+{
+  padding: 5px 16px;
+  border-radius: 7px;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.segmentado input:checked + label
+{
+  background: var(--control-escollido);
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+/* Opcións que non se poden escoller: as esperas máis curtas ca a actual
+   e as duracións mentres hai unha pausa. A opción marcada vese igual,
+   para que se saiba cal está posta. */
+.segmentado input:disabled + label
+{
+  cursor: not-allowed;
+}
+
+.segmentado input:disabled:not(:checked) + label
+{
+  opacity: 0.4;
+}
+
+.segmentado input:focus-visible + label
+{
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
+/* Botóns. O principal (cores invertidas) só para as accións que
+   protexen; o secundario, para as que relaxan a protección. */
+button
+{
+  min-height: 36px;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.principal
+{
+  background: var(--texto);
+  color: var(--fondo);
+}
+
+.secundario
+{
+  background: var(--control);
+  color: var(--texto);
+}
+
+button:hover
+{
+  opacity: 0.85;
+}
+
+/* Contorno visible ao navegar co teclado */
+button:focus-visible
+{
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+/* Texto só para lectores de pantalla */
+.oculto
+{
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* hidden ten que gañar ás regras con display (filas, grupos) */
+[hidden]
+{
+  display: none !important;
+}

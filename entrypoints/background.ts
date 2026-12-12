@@ -147,9 +147,16 @@ export default defineBackground(() =>
   aplicarEnOrde('arranque');
 
   // Ao instalar ou actualizar a extensión
-  browser.runtime.onInstalled.addListener(() =>
+  browser.runtime.onInstalled.addListener((detalles) =>
   {
     aplicarEnOrde('instalación ou actualización');
+
+    // Só na primeira instalación: abrir as opcións, para que a persona
+    // vexa que a protección xa está activa e como funciona
+    if (detalles.reason === 'install')
+    {
+      browser.runtime.openOptionsPage();
+    }
   });
 
   // Ao abrir o navegador

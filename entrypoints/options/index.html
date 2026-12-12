@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="gl">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Modo claro ou escuro desde o primeiro pintado, sen esperar a
+         style.css -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- WXT: abrir as opcións nunha pestana enteira, non no cadro
+         pequeno de chrome://extensions -->
+    <meta name="manifest.open_in_tab" content="true" />
+
+    <title>Opcións de FóraDeXogo</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/icon/48.png" alt="" width="40" height="40" />
+        <h1>FóraDeXogo</h1>
+      </header>
+
+      <!-- Que fai a extensión, en poucas palabras -->
+      <p class="descricion">
+        Esta extensión bloquea páxinas web de apostas e xogos de azar.
+        Identifica os sitios mediante listas de dominios e detecta outros
+        analizando o contido das páxinas. Todo o proceso realízase
+        directamente no navegador, sen enviar datos nin gardar o historial.
+      </p>
+
+      <!-- Estado da protección. Só se ve unha das tres tarxetas; main.ts
+           escolle cal e enche as horas. aria-live fai que un lector de
+           pantalla anuncie os cambios. -->
+      <div aria-live="polite">
+        <section class="grupo estado" id="estado-activa" hidden>
+          <h2 class="estado-titulo"><span class="punto"></span>Protección activa</h2>
+          <p class="estado-texto">As webs de apostas e de xogo están bloqueadas.</p>
+
+          <!-- Só despois de reactivar desde esta páxina -->
+          <p class="aviso" id="aviso-recarga" hidden>
+            <strong>Recarga as pestanas que abriches durante a pausa.</strong>
+            Ata entón seguen sen protección.
+          </p>
+        </section>
+
+        <section class="grupo estado" id="estado-pedida" hidden>
+          <h2 class="estado-titulo"><span class="punto"></span>Protección activa</h2>
+          <p class="estado-texto">
+            Pediches unha pausa. Ata que empece, as webs de apostas e de xogo
+            seguen bloqueadas.
+          </p>
+        </section>
+
+        <section class="grupo estado pausa" id="estado-pausa" hidden>
+          <h2 class="estado-titulo"><span class="punto"></span>Protección en pausa</h2>
+          <p class="estado-texto">
+            As webs de apostas e de xogo non se bloquean ata que remate a
+            pausa; despois, a protección volverá soa. As pestanas xa abertas
+            cambian ao recargalas.
+          </p>
+        </section>
+      </div>
+
+      <!-- Pausa. Está sempre no mesmo sitio: a primeira fila é a duración
+           e a segunda cambia co estado (pedir, cancelar ou reactivar). -->
+      <section>
+        <h2 class="cabeceira">Pausa</h2>
+        <div class="grupo">
+          <div class="fila">
+            <span aria-hidden="true">Duración</span>
+            <!-- main.ts crea unha opción por cada duración (datos.ts). Cunha
+                 pausa pedida ou en curso, queda bloqueado na súa duración. -->
+            <fieldset class="segmentado" id="duracions">
+              <legend class="oculto">Duración da pausa</legend>
+            </fieldset>
+          </div>
+
+          <!-- Protección activa: pedir unha pausa -->
+          <div class="fila" id="pausa-nova" hidden>
+            <span class="suave">
+              Se a pides agora, empezará <span class="hora" id="previsto-inicio"></span>
+              e rematará <span class="hora" id="previsto-fin"></span>.
+            </span>
+            <button type="button" class="secundario" id="pedir-pausa">Pedir unha pausa</button>
+          </div>
+
+          <!-- Pausa pedida: cancelala antes de que empece -->
+          <div class="fila" id="pausa-pedida" hidden>
+            <span>
+              Empezará <span class="hora" id="pedida-inicio"></span> e rematará
+              <span class="hora" id="pedida-fin"></span>.
+            </span>
+            <button type="button" class="principal" id="cancelar-pausa">Cancelar a pausa</button>
+          </div>
+
+          <!-- En pausa: rematala xa -->
+          <div class="fila" id="pausa-en-curso" hidden>
+            <span>Remata <span class="hora" id="pausa-fin"></span>.</span>
+            <button type="button" class="principal" id="reactivar">Reactivar agora</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Espera antes dunha pausa -->
+      <section>
+        <h2 class="cabeceira">Espera antes dunha pausa</h2>
+        <div class="grupo">
+          <div class="fila">
+            <span aria-hidden="true">Espera</span>
+            <!-- main.ts crea unha opción por cada espera (datos.ts) -->
+            <fieldset class="segmentado" id="esperas">
+              <legend class="oculto">Espera antes dunha pausa</legend>
+            </fieldset>
+          </div>
+        </div>
+        <p class="nota">
+          Cando pides unha pausa, non empeza ao momento: a protección segue
+          activa durante este tempo, e podes cancelala. Só se pode aumentar:
+          non poderás volver a unha espera máis curta.
+        </p>
+      </section>
+
+      <!-- Ventás de incógnito. main.ts mostra unha das dúas filas. -->
+      <section>
+        <h2 class="cabeceira">Ventás de incógnito</h2>
+        <div class="grupo">
+          <div class="fila" id="incognito-non" hidden>
+            <span class="indicador"><span class="punto aviso-punto"></span>Sen protección</span>
+            <button type="button" class="principal" id="abrir-detalles">Abrir os detalles</button>
+          </div>
+          <div class="fila" id="incognito-si" hidden>
+            <span class="indicador"><span class="punto"></span>Protexidas</span>
+          </div>
+        </div>
+        <p class="nota" id="incognito-nota" hidden>
+          Para protexelas, na páxina que se abre activa a opción «Permitir en
+          modo incógnito».
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
