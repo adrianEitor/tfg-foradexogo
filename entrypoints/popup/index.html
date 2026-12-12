@@ -6,26 +6,38 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <!-- Cabeceira: icona e nome da extensión -->
+    <!-- Cabeceira: icona, nome e, á dereita, o botón das opcións -->
     <header>
-      <img src="/icon/48.png" alt="" width="40" height="40" />
+      <img src="/icon/48.png" alt="" width="28" height="28" />
       <h1>FóraDeXogo</h1>
+
+      <!-- Só ten a icona: aria-label dálle nome para os lectores de
+           pantalla e title móstrao ao pasar o rato -->
+      <button type="button" class="engranaxe" id="abrir-opcions" aria-label="Opcións" title="Opcións">
+        <!-- Engranaxe: oito dentes arredor dun anel. O oco do centro
+             queda baleiro (evenodd), así colle a cor de fondo do botón. -->
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <rect x="10" y="1.5" width="4" height="5" rx="1" />
+          <rect x="10" y="1.5" width="4" height="5" rx="1" transform="rotate(45 12 12)" />
+          <rect x="10" y="1.5" width="4" height="5" rx="1" transform="rotate(90 12 12)" />
+          <rect x="10" y="1.5" width="4" height="5" rx="1" transform="rotate(135 12 12)" />
+          <rect x="10" y="1.5" width="4" height="5" rx="1" transform="rotate(180 12 12)" />
+          <rect x="10" y="1.5" width="4" height="5" rx="1" transform="rotate(225 12 12)" />
+          <rect x="10" y="1.5" width="4" height="5" rx="1" transform="rotate(270 12 12)" />
+          <rect x="10" y="1.5" width="4" height="5" rx="1" transform="rotate(315 12 12)" />
+          <path fill-rule="evenodd" d="M12 4.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15Z M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6Z" />
+        </svg>
+      </button>
     </header>
 
-    <!-- Estado da protección. As regras están sempre activas,
-         así que non fai falta comprobalo con JavaScript. -->
-    <p class="estado">
-      <span class="punto"></span>
-      Protección activa
-    </p>
+    <!-- Estado da protección. main.ts escribe o texto ao ler os datos;
+         ata entón está oculto, para non mostrar un estado que pode ser
+         falso. -->
+    <div class="estado" id="estado" hidden>
+      <p class="estado-titulo"><span class="punto"></span><span id="estado-titulo"></span></p>
+      <p class="estado-detalle" id="estado-detalle" hidden></p>
+    </div>
 
-    <!-- Que bloquea a extensión: o nivel de URL e o de contido -->
-    <p class="descricion">
-      Bloquea os dominios de xogo do rexistro da Dirección General de
-      Ordenación del Juego e dunha lista pública de webs de xogo, así como
-      dominios alternativos das marcas de xogo. Ademais, analiza o contido
-      das páxinas para detectar as webs que escapan das listas. Todo se fai
-      no propio navegador, sen enviar ningún dato.
-    </p>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>
