@@ -2,9 +2,17 @@
 //
 // Só le os datos: os cambios fanse na páxina de opcións.
 
-import { calcularEstado } from '@/control_acceso/estado';  // regras do control de acceso
+import { calcularEstado, proximoCambio } from '@/control_acceso/estado';  // regras do control de acceso
 import { lerDatos } from '@/control_acceso/datos';        // datos gardados
 import { textoHora } from '@/control_acceso/horas';       // horas escritas para a persona
+
+
+// Marxe ao programar o repintado do próximo cambio, para chegar xusto
+// despois da hora e non xusto antes
+const MARXE_MS = 200;
+
+// Temporizador do repintado no próximo cambio de estado
+let temporizador: number | null = null;
 
 
 /**
@@ -54,6 +62,22 @@ async function pintar(): Promise<void>
   elemento('estado-detalle').hidden = detalle === '';
   elemento('estado').classList.toggle('en-pausa', estado === 'enPausa');
   elemento('estado').hidden = false;
+
+  // Repintar cando o estado cambie só (empeza ou acaba a pausa). O
+  // inicio da pausa non escribe nada no almacenamento, así que ningún
+  // aviso de cambio o anunciaría.
+  if (temporizador !== null)
+  {
+    clearTimeout(temporizador);
+    temporizador = null;
+  }
+
+  const cambio = proximoCambio(datos.pausaDesde, datos.pausaAta, agora);
+
+  if (cambio !== null)
+  {
+    temporizador = window.setTimeout(pintar, cambio - agora + MARXE_MS);
+  }
 }
 
 
