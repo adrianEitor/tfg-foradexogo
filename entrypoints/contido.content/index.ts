@@ -18,7 +18,8 @@
 //
 // Se a protección está en pausa (control de acceso), quítase o overlay
 // e non se analiza a páxina. Só se mira ao cargala: unha pausa que
-// empeza ou acaba coa páxina aberta cóntase na seguinte carga.
+// empeza coa páxina aberta cóntase na seguinte carga, e ao rematar a
+// pausa o service worker recarga as pestanas.
 //
 // Orde do ficheiro: cada función defínese antes de usala.
 

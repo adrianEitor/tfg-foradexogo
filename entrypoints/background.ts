@@ -9,9 +9,14 @@
 //   - ao abrir o navegador (as alarmas poden perderse ao pechalo)
 //   - cando salta a alarma do próximo cambio (empeza ou acaba a pausa)
 //   - cando a páxina de opcións garda algo
+//
+// Se ao aplicar o estado se activan regras que estaban desactivadas
+// (acaba de rematar unha pausa), recarga as pestanas abertas: así o
+// bloqueo chega tamén ao que se abriu durante a pausa.
 
 import { calcularEstado, proximoCambio } from '@/control_acceso/estado';   // regras do estado
 import { lerDatos, borrarPausa } from '@/control_acceso/datos';             // datos gardados
+import { idsParaRecargar, seActivaAlgunGrupo } from '@/control_acceso/recarga';  // que pestanas recargar e cando
 
 
 // Nome da única alarma: a do próximo cambio de estado
@@ -47,6 +52,38 @@ function gruposDeRegras(): string[]
 
 
 /**
+ * Recarga as pestanas que teñen unha web aberta, para que as regras e a
+ * análise do contido actúen tamén sobre o que se abriu durante a pausa.
+ *
+ * @returns cantas pestanas se recargaron sen erro
+ */
+async function recargarPestanas(): Promise<number>
+{
+  // Todas as pestanas, de todas as fiestras, e as que hai que recargar
+  const pestanas = await browser.tabs.query({});
+  const ids = idsParaRecargar(pestanas);
+  let recargadas = 0;
+
+  // Unha a unha, cada unha co seu try: se falla unha (por exemplo,
+  // porque se pechou entre tanto), as demais recárganse igual
+  for (const id of ids)
+  {
+    try
+    {
+      await browser.tabs.reload(id);
+      recargadas = recargadas + 1;
+    }
+    catch (erro)
+    {
+      console.error('[ForaDeXogo] Non se puido recargar a pestana ' + id + ':', erro);
+    }
+  }
+
+  return recargadas;
+}
+
+
+/**
  * Le os datos, calcula o estado coa hora actual e aplícao: regras de
  * bloqueo, alarma do próximo cambio e limpeza das pausas acabadas.
  *
@@ -71,8 +108,11 @@ async function aplicarEstado(motivo: string): Promise<void>
   }
 
   // 3. Regras de bloqueo: desactivadas só en pausa. Pedida a pausa,
-  //    seguen activas ata que acabe a espera.
+  //    seguen activas ata que acabe a espera. Antes de cambialas, mirar
+  //    cales estaban activas, para saber despois se se activou algunha.
   const grupos = gruposDeRegras();
+  const activosAntes = await browser.declarativeNetRequest.getEnabledRulesets();
+  let activosDespois: string[] = [];
 
   if (estado === 'enPausa')
   {
@@ -81,6 +121,7 @@ async function aplicarEstado(motivo: string): Promise<void>
   else
   {
     await browser.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: grupos });
+    activosDespois = grupos;
   }
 
   // 4. Alarma para o próximo cambio. Crear unha alarma co mesmo nome
@@ -96,7 +137,17 @@ async function aplicarEstado(motivo: string): Promise<void>
     await browser.alarms.create(ALARMA, { when: cambio });
   }
 
-  // 5. Só en modo desenvolvemento (npm run build:dev): mostrar o
+  // 5. Se se activou algunha regra que estaba desactivada, recargar as
+  //    pestanas. Vai despois de activar as regras, para que a recarga
+  //    xa as atope activas.
+  let recargadas = 0;
+
+  if (seActivaAlgunGrupo(activosAntes, activosDespois))
+  {
+    recargadas = await recargarPestanas();
+  }
+
+  // 6. Só en modo desenvolvemento (npm run build:dev): mostrar o
   //    resultado na consola do service worker
   if (import.meta.env.DEV)
   {
@@ -104,10 +155,10 @@ async function aplicarEstado(motivo: string): Promise<void>
 
     if (cambio !== null)
     {
-      texto = new Date(cambio).toLocaleTimeString();
+      texto = new Date(cambio).toLocaleTimeString('gl', { hourCycle: 'h23' });
     }
 
-    console.log('[ForaDeXogo] motivo: ' + motivo + ', estado: ' + estado + ', próximo cambio: ' + texto);
+    console.log('[ForaDeXogo] motivo: ' + motivo + ', estado: ' + estado + ', próximo cambio: ' + texto + ', pestanas recargadas: ' + recargadas);
   }
 }
 

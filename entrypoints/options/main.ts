@@ -43,10 +43,6 @@ let ultimoPintado = 0;
 // Temporizador do repintado no próximo cambio de estado
 let temporizador: number | null = null;
 
-// Se a persona acaba de reactivar a protección desde esta páxina, para
-// lembrarlle que recargue as pestanas
-let reactivadaAgora = false;
-
 
 /**
  * Busca un elemento da páxina polo seu id. Se non existe, o HTML e
@@ -229,9 +225,6 @@ async function pintar(): Promise<void>
   mostrar('estado-pedida', estado === 'pausaPedida');
   mostrar('estado-pausa', estado === 'enPausa');
 
-  // O aviso de recargar só ten sentido coa protección xa activa
-  mostrar('aviso-recarga', estado === 'activa' && reactivadaAgora);
-
   // 2. Sección da pausa: sempre no mesmo sitio, só cambia a segunda fila
   mostrar('pausa-nova', estado === 'activa');
   mostrar('pausa-pedida', estado === 'pausaPedida');
@@ -314,12 +307,10 @@ async function cancelarPausa(): Promise<void>
 
 
 /**
- * Remata a pausa xa. As pestanas abertas durante a pausa seguen sen
- * protección ata recargalas: lémbrase no aviso.
+ * Remata a pausa xa.
  */
 async function reactivar(): Promise<void>
 {
-  reactivadaAgora = true;
   await borrarPausa();
 }
 

@@ -53,7 +53,7 @@ async function pintar(): Promise<void>
   if (estado === 'enPausa' && datos.pausaAta !== null)
   {
     titulo = 'Protección en pausa';
-    detalle = 'Remata ' + textoHora(datos.pausaAta, agora) + '.';
+    detalle = 'Remata ' + textoHora(datos.pausaAta, agora) + '. Ao rematar, recárganse as pestanas abertas.';
   }
 
   // Escribir o estado e mostralo. A clase en-pausa cambia a cor do punto.

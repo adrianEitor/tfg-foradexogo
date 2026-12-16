@@ -183,16 +183,21 @@ p
   color: var(--texto-suave);
 }
 
-/* Aviso de recargar as pestanas: recadro propio para que non se perda
-   entre o texto */
+/* Aviso dentro dunha tarxeta: separado do texto por unha liña fina, co
+   comezo en negra para que se lea primeiro */
 .aviso
 {
-  margin-top: 14px;
-  padding: 10px 14px;
-  border-left: 3px solid var(--laranxa);
-  border-radius: 8px;
-  background: var(--control);
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--separador);
+  color: var(--texto-suave);
   font-size: 14px;
+}
+
+.aviso strong
+{
+  color: var(--texto);
+  font-weight: 600;
 }
 
 /* Punto de cor do estado. A cor non vai soa: o texto ao lado di o mesmo. */
