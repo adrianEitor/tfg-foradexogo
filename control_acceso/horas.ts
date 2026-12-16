@@ -18,8 +18,9 @@ const DIA = 24 * 60 * 60 * 1000;
  */
 export function textoHora(hora: number, agora: number): string
 {
-  // Hora e minutos, en formato de 24 horas
-  const reloxo = new Date(hora).toLocaleTimeString('gl', { hour: '2-digit', minute: '2-digit' });
+  // Hora e minutos, en formato de 24 horas. hourCycle obrígao aínda que o
+  // navegador non aplique o formato do galego e use o do seu idioma.
+  const reloxo = new Date(hora).toLocaleTimeString('gl', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
   // Días de diferenza entre as dúas datas, contados desde a medianoite.
   // Math.round corrixe os días de 23 ou 25 horas dos cambios de hora.
