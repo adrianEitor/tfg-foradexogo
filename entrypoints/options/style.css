@@ -14,6 +14,7 @@
   --laranxa: #ff9500;
   --fondo-pausa: #fff6e8;
   --borde-pausa: #ffcf8a;
+  --vermello: #d70015;
   color-scheme: light dark;
 }
 
@@ -34,6 +35,7 @@
     --laranxa: #ff9f0a;
     --fondo-pausa: #2c2c2e;
     --borde-pausa: #ff9f0a;
+    --vermello: #ff6961;
   }
 }
 
@@ -314,6 +316,129 @@ button:focus-visible
 {
   outline: 2px solid var(--texto);
   outline-offset: 2px;
+}
+
+/* Campo de texto: o mesmo alto e as mesmas esquinas cós botóns */
+.campo
+{
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border: 1px solid var(--separador);
+  border-radius: 9px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+}
+
+.campo:focus-visible
+{
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
+/* Código de 6 cifras: centrado, coas cifras do mesmo ancho e un pouco
+   separadas */
+.codigo
+{
+  width: 7.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.15em;
+}
+
+/* O texto de exemplo do campo, sen separar */
+.codigo::placeholder
+{
+  letter-spacing: normal;
+}
+
+/* Campos e botóns que non se poden usar (demasiados intentos) */
+.campo:disabled,
+button:disabled
+{
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button:disabled:hover
+{
+  opacity: 0.4;
+}
+
+/* Campo e botón xuntos á dereita da fila */
+.accion
+{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Etiqueta cunha explicación pequena debaixo */
+.etiqueta-con-axuda
+{
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 260px;
+}
+
+.axuda
+{
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+/* Fila en columna, para o QR e as súas instrucións */
+.fila.columna
+{
+  flex-direction: column;
+  align-items: stretch;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+/* QR: sempre negro sobre branco, tamén en modo escuro, porque así o
+   len mellor as cámaras. O SVG xa leva a súa marxe branca. */
+.qr
+{
+  display: block;
+  width: 184px;
+  height: 184px;
+  margin: 4px auto;
+  border-radius: 8px;
+}
+
+.debaixo-qr
+{
+  text-align: center;
+}
+
+/* Clave en grupos de 4, para copiala á man, nunha liña propia */
+.clave
+{
+  display: block;
+  margin-top: 4px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 14px;
+  word-spacing: 0.25em;
+  color: var(--texto);
+}
+
+/* Mensaxe de erro dentro dunha fila: liña enteira debaixo do campo. A
+   cor non vai soa: o texto di o que pasou. */
+.erro
+{
+  flex-basis: 100%;
+  color: var(--vermello);
+  font-size: 14px;
+}
+
+/* Botóns ao final dun grupo, á dereita */
+.botons
+{
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 /* Texto só para lectores de pantalla */

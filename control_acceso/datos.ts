@@ -2,11 +2,14 @@
 // nomes, os valores por defecto e as funcións para lelos e gardalos.
 //
 // Gárdanse estes datos:
-//   espera      → duración da espera antes dunha pausa, en milisegundos
-//   pausaDesde  → hora á que empeza a pausa pedida (se hai)
-//   pausaAta    → hora á que acaba esa pausa (se hai)
-//   clave       → clave TOTP da persoa de confianza (se hai)
-//   ultimoPaso  → último paso TOTP usado (se hai)
+//   espera        → duración da espera antes dunha pausa, en milisegundos
+//   pausaDesde    → hora á que empeza a pausa pedida (se hai)
+//   pausaAta      → hora á que acaba esa pausa (se hai)
+//   clave         → clave TOTP da persoa de apoio (se hai)
+//   ultimoPaso    → último paso TOTP usado (se hai)
+//   fallos        → códigos incorrectos seguidos (se hai)
+//   bloqueadoAta  → hora ata a que non se aceptan códigos (se houbo
+//                   un bloqueo)
 //
 // Ao instalar a extensión, o almacenamento está baleiro. Se se le un
 // dato que aínda non se gardou, chega undefined, e lerDatos() pon no
@@ -15,6 +18,7 @@
 
 import type { Pausa } from '@/control_acceso/estado';     // horas dunha pausa
 import { eClaveValida } from '@/control_acceso/totp';     // comprobar a clave
+import type { Intentos } from '@/control_acceso/intentos'; // datos do límite de intentos
 
 
 // Unidades de tempo, en milisegundos
@@ -59,6 +63,11 @@ const PAUSAS_PROBA: Opcion[] =
   { duracion: 2 * MINUTO, texto: '2 minutos' },
 ];
 
+// Tempo que se deixan de aceptar códigos despois de demasiados fallos
+// seguidos, e o mesmo para probar en modo desenvolvemento
+const BLOQUEO = 5 * MINUTO;
+const BLOQUEO_PROBA = MINUTO;
+
 // Datos que devolve lerDatos(), despois de comprobar cada valor con
 // comprobarEspera() e comprobarHora()
 export interface Datos
@@ -69,7 +78,7 @@ export interface Datos
 }
 
 // Estado da clave gardada:
-//   ningunha → non hai persoa de confianza
+//   ningunha → non hai persoa de apoio
 //   valida   → hai persoa e a clave vale
 //   invalida → hai algo gardado que non é unha clave válida: cóntase
 //              como se houbese persoa, pero ningún código vale
@@ -83,6 +92,7 @@ export interface Persoa
   estadoClave: EstadoClave;
   clave: string | null;
   ultimoPaso: number | null;
+  intentos: Intentos;
 }
 
 
@@ -112,6 +122,20 @@ export function opcionsDePausa(): Opcion[]
   }
 
   return PAUSAS;
+}
+
+
+/**
+ * Devolve o tempo que se deixan de aceptar códigos, segundo o modo.
+ */
+export function duracionDoBloqueo(): number
+{
+  if (import.meta.env.DEV)
+  {
+    return BLOQUEO_PROBA;
+  }
+
+  return BLOQUEO;
 }
 
 
@@ -225,6 +249,51 @@ function comprobarPaso(valor: unknown): number | null
 
 
 /**
+ * Comproba os fallos seguidos: teñen que ser un enteiro non negativo.
+ * Se non, cóntanse desde 0.
+ *
+ * @param valor - o que había gardado (undefined se nunca se gardou)
+ */
+function comprobarFallos(valor: unknown): number
+{
+  if (typeof valor !== 'number')
+  {
+    return 0;
+  }
+
+  if (!Number.isSafeInteger(valor) || valor < 0)
+  {
+    return 0;
+  }
+
+  return valor;
+}
+
+
+/**
+ * Comproba a hora do bloqueo: ten que ser un número normal. Se non, é
+ * coma se nunca se chegase ao máximo de fallos.
+ *
+ * @param valor - o que había gardado (undefined se nunca se gardou)
+ */
+function comprobarBloqueo(valor: unknown): number | null
+{
+  if (typeof valor !== 'number')
+  {
+    return null;
+  }
+
+  // Infinity deixaría os códigos bloqueados para sempre
+  if (!Number.isFinite(valor))
+  {
+    return null;
+  }
+
+  return valor;
+}
+
+
+/**
  * Le os datos do control de acceso e compróbaos.
  */
 export async function lerDatos(): Promise<Datos>
@@ -288,14 +357,20 @@ export async function borrarPausa(): Promise<void>
 
 
 /**
- * Le os datos da persoa de confianza e compróbaos.
+ * Le os datos da persoa de apoio e compróbaos.
  */
 export async function lerPersoa(): Promise<Persoa>
 {
-  const gardados = await browser.storage.local.get(['clave', 'ultimoPaso']);
+  const gardados = await browser.storage.local.get(['clave', 'ultimoPaso', 'fallos', 'bloqueadoAta']);
 
   const clave = comprobarClave(gardados.clave);
   const ultimoPaso = comprobarPaso(gardados.ultimoPaso);
+
+  const intentos =
+  {
+    fallos: comprobarFallos(gardados.fallos),
+    bloqueadoAta: comprobarBloqueo(gardados.bloqueadoAta),
+  };
 
   // Se a clave non vale pero hai algo gardado, é inválida: ante a
   // dúbida, cóntase como se houbese persoa
@@ -318,12 +393,13 @@ export async function lerPersoa(): Promise<Persoa>
     estadoClave: estadoClave,
     clave: clave,
     ultimoPaso: ultimoPaso,
+    intentos: intentos,
   };
 }
 
 
 /**
- * Garda a persoa de confianza, despois de que confirme o primeiro código.
+ * Garda a persoa de apoio, despois de que confirme o primeiro código.
  *
  * @param clave - clave nova
  * @param paso - paso do código que confirmou: queda xa usado
@@ -342,20 +418,59 @@ export async function gardarPersoa(clave: string, paso: number): Promise<void>
 
 
 /**
- * Marca un paso como usado, despois dun código correcto.
+ * Garda unha pausa que empeza xa, despois dun código correcto da persoa
+ * de apoio: as horas da pausa, o paso do código, que queda usado, e
+ * os fallos a 0.
  *
- * @param paso - paso do código
+ * @param pausa - horas de inicio e final
+ * @param paso - paso do código correcto
  */
-export async function gardarUltimoPaso(paso: number): Promise<void>
+export async function gardarPausaConCodigo(pausa: Pausa, paso: number): Promise<void>
 {
-  await browser.storage.local.set({ ultimoPaso: paso });
+  // Todo nunha soa escritura: quen escoita os cambios recibe a pausa e
+  // o código usado xuntos
+  const novos =
+  {
+    pausaDesde: pausa.desde,
+    pausaAta: pausa.ata,
+    ultimoPaso: paso,
+    fallos: 0,
+  };
+
+  await browser.storage.local.set(novos);
 }
 
 
 /**
- * Borra a persoa de confianza: a clave e o último paso usado.
+ * Garda os datos do límite de intentos despois dun código incorrecto,
+ * tal como os calcula anotarFallo().
+ *
+ * @param intentos - fallos seguidos e hora do bloqueo
+ */
+export async function gardarIntentos(intentos: Intentos): Promise<void>
+{
+  // Se nunca houbo bloqueo, só os fallos: así non se garda un null
+  if (intentos.bloqueadoAta === null)
+  {
+    await browser.storage.local.set({ fallos: intentos.fallos });
+    return;
+  }
+
+  const novos =
+  {
+    fallos: intentos.fallos,
+    bloqueadoAta: intentos.bloqueadoAta,
+  };
+
+  await browser.storage.local.set(novos);
+}
+
+
+/**
+ * Borra a persoa de apoio: a clave, o último paso usado e os datos
+ * do límite de intentos.
  */
 export async function borrarPersoa(): Promise<void>
 {
-  await browser.storage.local.remove(['clave', 'ultimoPaso']);
+  await browser.storage.local.remove(['clave', 'ultimoPaso', 'fallos', 'bloqueadoAta']);
 }

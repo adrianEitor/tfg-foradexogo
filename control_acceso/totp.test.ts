@@ -14,6 +14,7 @@ import
   xerarCodigo,
   verificarCodigo,
   enderezoOtpauth,
+  eCodigoBenEscrito,
 } from '@/control_acceso/totp';                      // funcións que se proban
 
 
@@ -286,14 +287,76 @@ describe('verificarCodigo', () =>
 });
 
 
+// Cada caso: o que se escribiu, se está ben escrito e por que
+const CASOS_FORMATO =
+[
+  { motivo: '6 cifras: ben escrito', codigo: '123456', esperado: true },
+  { motivo: 'con espazos («123 456»): ben escrito', codigo: ' 123 456 ', esperado: true },
+  { motivo: '5 cifras: mal escrito', codigo: '12345', esperado: false },
+  { motivo: '7 cifras: mal escrito', codigo: '1234567', esperado: false },
+  { motivo: 'cunha letra: mal escrito', codigo: '12a456', esperado: false },
+  { motivo: 'baleiro: mal escrito', codigo: '', esperado: false },
+];
+
+
+// Formato do código, antes de comprobalo
+describe('eCodigoBenEscrito', () =>
+{
+  for (const caso of CASOS_FORMATO)
+  {
+    it(caso.motivo, () =>
+    {
+      expect(eCodigoBenEscrito(caso.codigo)).toBe(caso.esperado);
+    });
+  }
+});
+
+
+// Final común de todos os enderezos coa clave dos RFC
+const FINAL_ENDEREZO = '?secret=' + CLAVE_RFC + '&issuer=F%C3%B3raDeXogo';
+
+// Cada caso: o nome da entrada que se escribiu e o comezo esperado do
+// enderezo (a tilde de «Fóra» vai sempre codificada)
+const CASOS_ENDEREZO =
+[
+  {
+    motivo: 'sen nome: só o emisor',
+    nome: '',
+    comezo: 'otpauth://totp/F%C3%B3raDeXogo',
+  },
+  {
+    motivo: 'cun nome: o emisor e o nome, separados por dous puntos',
+    nome: 'Ana',
+    comezo: 'otpauth://totp/F%C3%B3raDeXogo:Ana',
+  },
+  {
+    motivo: 'cun nome con espazos e tiles: codificado e sen os espazos dos extremos',
+    nome: ' Uxía Pérez ',
+    comezo: 'otpauth://totp/F%C3%B3raDeXogo:Ux%C3%ADa%20P%C3%A9rez',
+  },
+  {
+    motivo: 'cun nome só de espazos: coma sen nome',
+    nome: '   ',
+    comezo: 'otpauth://totp/F%C3%B3raDeXogo',
+  },
+  {
+    motivo: 'cun nome con dous puntos: quítanse',
+    nome: 'Ana:Casa',
+    comezo: 'otpauth://totp/F%C3%B3raDeXogo:AnaCasa',
+  },
+];
+
+
 // Texto do código QR
 describe('enderezoOtpauth', () =>
 {
-  it('leva a clave e o nome, coa tilde codificada', () =>
+  for (const caso of CASOS_ENDEREZO)
   {
-    const enderezo = enderezoOtpauth(CLAVE_RFC);
-    const esperado = 'otpauth://totp/F%C3%B3raDeXogo?secret=' + CLAVE_RFC + '&issuer=F%C3%B3raDeXogo';
+    it(caso.motivo, () =>
+    {
+      const enderezo = enderezoOtpauth(CLAVE_RFC, caso.nome);
 
-    expect(enderezo).toBe(esperado);
-  });
+      expect(enderezo).toBe(caso.comezo + FINAL_ENDEREZO);
+    });
+  }
 });

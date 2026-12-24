@@ -14,8 +14,10 @@ import
   lerDatos,
   lerPersoa,
   gardarPersoa,
-  gardarUltimoPaso,
+  gardarPausaConCodigo,
+  gardarIntentos,
   borrarPersoa,
+  duracionDoBloqueo,
 } from '@/control_acceso/datos';                             // funcións que se proban
 import { pasoDe } from '@/control_acceso/totp';              // paso dunha hora
 
@@ -28,6 +30,9 @@ const CLAVE = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 // Hora fixa e o seu paso: venres 11 de decembro de 2026, ás 18:00 (UTC)
 const AGORA = Date.UTC(2026, 11, 11, 18, 0);
 const PASO = pasoDe(AGORA);
+
+// Límite de intentos sen ningún fallo nin bloqueo
+const SEN_INTENTOS = { fallos: 0, bloqueadoAta: null };
 
 
 // Baleirar o almacenamento antes de cada proba
@@ -74,7 +79,7 @@ describe('lerPersoa: a clave', () =>
   {
     const persoa = await lerPersoa();
 
-    expect(persoa).toEqual({ estadoClave: 'ningunha', clave: null, ultimoPaso: null });
+    expect(persoa).toEqual({ estadoClave: 'ningunha', clave: null, ultimoPaso: null, intentos: SEN_INTENTOS });
   });
 
   for (const caso of CASOS_CLAVE)
@@ -135,6 +140,87 @@ describe('lerPersoa: o último paso', () =>
 });
 
 
+// Cada caso: o que hai gardado como fallos e o que se espera
+const CASOS_FALLOS =
+[
+  {
+    motivo: 'un número de fallos normal: vale tal cal',
+    gardado: 3,
+    esperado: 3,
+  },
+  {
+    motivo: 'negativo: desde 0',
+    gardado: -2,
+    esperado: 0,
+  },
+  {
+    motivo: 'con decimais: desde 0',
+    gardado: 2.5,
+    esperado: 0,
+  },
+  {
+    motivo: 'un texto: desde 0',
+    gardado: '3',
+    esperado: 0,
+  },
+];
+
+
+// Cada caso: o que hai gardado como hora do bloqueo e o que se espera
+const CASOS_BLOQUEO =
+[
+  {
+    motivo: 'unha hora normal: vale tal cal',
+    gardado: AGORA,
+    esperado: AGORA,
+  },
+  {
+    motivo: 'un texto: coma se nunca houbese bloqueo',
+    gardado: 'mañá',
+    esperado: null,
+  },
+  {
+    motivo: 'Infinity: coma se nunca houbese bloqueo',
+    gardado: Infinity,
+    esperado: null,
+  },
+];
+
+
+// Fallos seguidos e hora do bloqueo
+describe('lerPersoa: o límite de intentos', () =>
+{
+  for (const caso of CASOS_FALLOS)
+  {
+    it('fallos, ' + caso.motivo, async () =>
+    {
+      await fakeBrowser.storage.local.set({ clave: CLAVE, fallos: caso.gardado });
+
+      const persoa = await lerPersoa();
+
+      expect(persoa.intentos.fallos).toBe(caso.esperado);
+    });
+  }
+
+  for (const caso of CASOS_BLOQUEO)
+  {
+    it('bloqueo, ' + caso.motivo, async () =>
+    {
+      await fakeBrowser.storage.local.set({ clave: CLAVE, bloqueadoAta: caso.gardado });
+
+      const persoa = await lerPersoa();
+
+      expect(persoa.intentos.bloqueadoAta).toBe(caso.esperado);
+    });
+  }
+
+  it('en modo desenvolvemento, o bloqueo dura 1 minuto', () =>
+  {
+    expect(duracionDoBloqueo()).toBe(MINUTO);
+  });
+});
+
+
 // O que se garda lese igual, e borrar só borra a persoa
 describe('gardar e borrar a persoa', () =>
 {
@@ -144,20 +230,46 @@ describe('gardar e borrar a persoa', () =>
 
     const persoa = await lerPersoa();
 
-    expect(persoa).toEqual({ estadoClave: 'valida', clave: CLAVE, ultimoPaso: PASO });
+    expect(persoa).toEqual({ estadoClave: 'valida', clave: CLAVE, ultimoPaso: PASO, intentos: SEN_INTENTOS });
   });
 
-  it('gardarUltimoPaso cambia o paso e deixa a clave', async () =>
+  it('gardarIntentos sen bloqueo garda só os fallos', async () =>
   {
+    await gardarIntentos({ fallos: 2, bloqueadoAta: null });
+
+    const gardados = await fakeBrowser.storage.local.get(null);
+
+    expect(gardados).toEqual({ fallos: 2 });
+  });
+
+  it('o que garda gardarIntentos cun bloqueo lese igual', async () =>
+  {
+    const intentos = { fallos: 0, bloqueadoAta: AGORA + MINUTO };
+
     await gardarPersoa(CLAVE, PASO);
-    await gardarUltimoPaso(PASO + 1);
+    await gardarIntentos(intentos);
 
     const persoa = await lerPersoa();
 
-    expect(persoa).toEqual({ estadoClave: 'valida', clave: CLAVE, ultimoPaso: PASO + 1 });
+    expect(persoa.intentos).toEqual(intentos);
   });
 
-  it('borrarPersoa borra a persoa sen tocar a espera nin a pausa', async () =>
+  it('gardarPausaConCodigo garda a pausa e o paso, pon os fallos a 0 e deixa a clave', async () =>
+  {
+    await gardarPersoa(CLAVE, PASO);
+    await gardarIntentos({ fallos: 3, bloqueadoAta: null });
+
+    await gardarPausaConCodigo({ desde: AGORA, ata: AGORA + MINUTO }, PASO + 1);
+
+    const persoa = await lerPersoa();
+    const datos = await lerDatos();
+
+    expect(persoa).toEqual({ estadoClave: 'valida', clave: CLAVE, ultimoPaso: PASO + 1, intentos: SEN_INTENTOS });
+    expect(datos.pausaDesde).toBe(AGORA);
+    expect(datos.pausaAta).toBe(AGORA + MINUTO);
+  });
+
+  it('borrarPersoa borra a persoa e os intentos sen tocar a espera nin a pausa', async () =>
   {
     const outros =
     {
@@ -168,14 +280,17 @@ describe('gardar e borrar a persoa', () =>
 
     await fakeBrowser.storage.local.set(outros);
     await gardarPersoa(CLAVE, PASO);
+    await gardarIntentos({ fallos: 0, bloqueadoAta: AGORA + MINUTO });
 
     await borrarPersoa();
 
     const persoa = await lerPersoa();
     const datos = await lerDatos();
+    const gardados = await fakeBrowser.storage.local.get(null);
 
-    expect(persoa).toEqual({ estadoClave: 'ningunha', clave: null, ultimoPaso: null });
+    expect(persoa).toEqual({ estadoClave: 'ningunha', clave: null, ultimoPaso: null, intentos: SEN_INTENTOS });
     expect(datos).toEqual(outros);
+    expect(gardados).toEqual(outros);
   });
 });
 

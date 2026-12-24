@@ -36,6 +36,13 @@
         <section class="grupo estado" id="estado-activa" hidden>
           <h2 class="estado-titulo"><span class="punto"></span>Protección activa</h2>
           <p class="estado-texto">As webs de apostas e de xogo están bloqueadas.</p>
+
+          <!-- Só se a clave gardada non é válida -->
+          <p class="aviso" id="aviso-clave" hidden>
+            <strong>A clave da persoa de apoio non é válida.</strong>
+            Non se pode pausar nin quitar a persoa. Para empezar de novo,
+            desinstala e volve instalar a extensión.
+          </p>
         </section>
 
         <section class="grupo estado" id="estado-pedida" hidden>
@@ -83,6 +90,19 @@
             <button type="button" class="secundario" id="pedir-pausa">Pedir unha pausa</button>
           </div>
 
+          <!-- Protección activa e con persoa de apoio: pausar co seu código.
+               Coa clave non válida non se ve ningunha segunda fila. -->
+          <form class="fila" id="pausa-con-codigo" hidden>
+            <span class="suave">
+              Empezará ao momento e rematará <span class="hora" id="previsto-fin-codigo"></span>.
+            </span>
+            <span class="accion">
+              <input class="campo codigo" id="codigo-pausa" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="Código" aria-label="Código da persoa de apoio" />
+              <button type="submit" class="secundario" id="pausar">Pausar</button>
+            </span>
+            <p class="erro" id="erro-pausa" role="alert" hidden></p>
+          </form>
+
           <!-- Pausa pedida: cancelala antes de que empece -->
           <div class="fila" id="pausa-pedida" hidden>
             <span>
@@ -100,8 +120,9 @@
         </div>
       </section>
 
-      <!-- Espera antes dunha pausa -->
-      <section>
+      <!-- Espera antes dunha pausa. Non se ve mentres hai persoa de apoio:
+           non se usa, pero consérvase para cando se quite. -->
+      <section id="seccion-espera">
         <h2 class="cabeceira">Espera antes dunha pausa</h2>
         <div class="grupo">
           <div class="fila">
@@ -117,6 +138,100 @@
           activa durante este tempo, e podes cancelala. Só se pode aumentar:
           non poderás volver a unha espera máis curta.
         </p>
+      </section>
+
+      <!-- Persoa de apoio. persoa.ts mostra unha das catro vistas. Coa clave
+           non válida non se ve a sección: o aviso vai na tarxeta do estado. -->
+      <section id="seccion-persoa" hidden>
+        <h2 class="cabeceira">Persoa de apoio</h2>
+
+        <!-- Sen persoa -->
+        <div id="persoa-sen" hidden>
+          <div class="grupo">
+            <div class="fila">
+              <span>Ningunha</span>
+              <button type="button" class="principal" id="engadir-persoa">Engadir unha persoa</button>
+            </div>
+          </div>
+          <p class="nota">
+            Unha persoa de apoio axuda a manter a protección. Para pausala
+            fará falta a súa autorización: un código que aparece no seu móbil.
+          </p>
+        </div>
+
+        <!-- Engadir: a clave aínda non se gardou; gárdase ao confirmar o
+             primeiro código -->
+        <form id="persoa-alta" hidden>
+          <div class="grupo">
+            <div class="fila">
+              <span>Fai falta o móbil da persoa de apoio.</span>
+            </div>
+
+            <div class="fila">
+              <span class="etiqueta-con-axuda">
+                <label for="nome-entrada">Nome da entrada</label>
+                <span class="axuda" id="nome-axuda">
+                  Algunhas apps móstrano xunto a «FóraDeXogo». É útil se a
+                  persoa de apoio garda códigos de máis dunha persoa.
+                </span>
+              </span>
+              <input class="campo" id="nome-entrada" type="text" maxlength="30" placeholder="Opcional" aria-describedby="nome-axuda" />
+            </div>
+
+            <!-- persoa.ts debuxa o QR dentro de #qr e escribe a clave -->
+            <div class="fila columna">
+              <span>1. Escanea este código cunha app de autenticación ou un xestor de contrasinais.</span>
+              <div id="qr"></div>
+              <span class="suave debaixo-qr">
+                Se non se pode escanear, escribe esta clave:
+                <span class="clave" id="clave-texto"></span>
+              </span>
+            </div>
+
+            <div class="fila">
+              <label for="codigo-alta">2. Escribe o código de 6 cifras que aparece na entrada.</label>
+              <input class="campo codigo" id="codigo-alta" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" />
+              <p class="erro" id="erro-alta" role="alert" hidden></p>
+            </div>
+
+            <div class="fila botons">
+              <button type="button" class="secundario" id="cancelar-alta">Cancelar</button>
+              <button type="submit" class="principal">Engadir</button>
+            </div>
+          </div>
+          <p class="nota" id="nota-pausa-pedida" hidden>Ao engadila cancélase a pausa pedida.</p>
+        </form>
+
+        <!-- Con persoa -->
+        <div id="persoa-con" hidden>
+          <div class="grupo">
+            <div class="fila">
+              <span class="indicador"><span class="punto"></span>Engadida</span>
+              <button type="button" class="secundario" id="quitar-persoa">Quitar</button>
+            </div>
+          </div>
+          <p class="nota">As pausas empezan ao momento co código da persoa de apoio.</p>
+        </div>
+
+        <!-- Quitar: pide o código da persoa -->
+        <form id="persoa-quitar" hidden>
+          <div class="grupo">
+            <div class="fila">
+              <label for="codigo-quitar">Código da persoa de apoio</label>
+              <input class="campo codigo" id="codigo-quitar" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" />
+              <p class="erro" id="erro-quitar" role="alert" hidden></p>
+            </div>
+
+            <div class="fila botons">
+              <button type="button" class="principal" id="cancelar-quitar">Cancelar</button>
+              <button type="submit" class="secundario" id="confirmar-quitar">Quitar</button>
+            </div>
+          </div>
+          <p class="nota">
+            Ao quitala, as pausas volverán empezar despois dunha espera de
+            <span id="espera-ao-quitar"></span>.
+          </p>
+        </form>
       </section>
 
       <!-- Ventás de incógnito. main.ts mostra unha das dúas filas. -->

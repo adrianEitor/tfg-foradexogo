@@ -1,4 +1,4 @@
-// Códigos TOTP (RFC 6238) da persoa de confianza. A extensión e a app de
+// Códigos TOTP (RFC 6238) da persoa de apoio. A extensión e a app de
 // autenticación do seu móbil comparten unha clave. Cada 30 segundos, as
 // dúas calculan un código de 6 cifras coa clave e a hora: se o código que
 // escribe a persoa coincide co da extensión, é que ten a clave.
@@ -10,7 +10,7 @@
 // Pasos de 30 segundos e códigos de 6 cifras: os valores que usan todas
 // as apps de autenticación
 const PASO_MS = 30 * 1000;
-const DIXITOS = 6;
+export const DIXITOS = 6;
 
 // Bytes da clave: 160 bits, o tamaño que recomenda o RFC 4226
 const BYTES_CLAVE = 20;
@@ -214,6 +214,21 @@ export async function xerarCodigo(clave: string, paso: number): Promise<string>
 
 
 /**
+ * Di se un código está ben escrito: 6 cifras, sen contar os espazos.
+ * Algunhas apps mostran o código como «123 456».
+ *
+ * @param codigo - código que se escribiu
+ */
+export function eCodigoBenEscrito(codigo: string): boolean
+{
+  const limpo = codigo.replace(/\s/g, '');
+  const formato = new RegExp('^[0-9]{' + DIXITOS + '}$');
+
+  return formato.test(limpo);
+}
+
+
+/**
  * Comproba un código. Acepta o paso actual, o anterior e o seguinte,
  * porque o reloxo do móbil pode ir algo desfasado, pero nunca un paso
  * xa usado: cada código vale unha soa vez.
@@ -227,16 +242,14 @@ export async function xerarCodigo(clave: string, paso: number): Promise<string>
  */
 export async function verificarCodigo(clave: string, codigo: string, ultimoPaso: number | null, agora: number): Promise<Verificacion>
 {
-  // Quitar os espazos: algunhas apps mostran o código como «123 456»
-  const limpo = codigo.replace(/\s/g, '');
-
   // Comprobar a clave e que o código son 6 cifras antes de calcular nada
-  const formatoCodigo = new RegExp('^[0-9]{' + DIXITOS + '}$');
-
-  if (!eClaveValida(clave) || !formatoCodigo.test(limpo))
+  if (!eClaveValida(clave) || !eCodigoBenEscrito(codigo))
   {
     return { resultado: 'incorrecto', paso: null };
   }
+
+  // Quitar os espazos: algunhas apps mostran o código como «123 456»
+  const limpo = codigo.replace(/\s/g, '');
 
   // Probar o paso anterior, o actual e o seguinte
   const actual = pasoDe(agora);
@@ -275,19 +288,34 @@ export async function verificarCodigo(clave: string, codigo: string, ultimoPaso:
 
 /**
  * Crea o enderezo otpauth:// que leva o código QR. A app do móbil
- * le nel a clave e o nome que mostra.
+ * le nel a clave e o nome da entrada, aínda que algunhas non o mostran.
  *
- * Formato: otpauth://totp/EMISOR?secret=CLAVE&issuer=EMISOR
- * (os demais parámetros quedan cos valores por defecto: SHA-1,
- * 6 cifras e 30 segundos)
+ * Formato: otpauth://totp/EMISOR:NOME?secret=CLAVE&issuer=EMISOR, ou
+ * sen «:NOME» se non hai nome (os demais parámetros quedan cos valores
+ * por defecto: SHA-1, 6 cifras e 30 segundos)
  *
  * @param clave - clave en Base32
+ * @param nome - nome da entrada que se escribiu, ou baleiro se non hai
  */
-export function enderezoOtpauth(clave: string): string
+export function enderezoOtpauth(clave: string, nome: string): string
 {
   // encodeURIComponent codifica a tilde de «Fóra» (ó → %C3%B3)
   const emisor = encodeURIComponent(EMISOR);
-  const enderezo = 'otpauth://totp/' + emisor + '?secret=' + clave + '&issuer=' + emisor;
+
+  // O nome, sen dous puntos nin espazos nos extremos: o formato usa os
+  // dous puntos para separar o emisor do nome
+  const nomeLimpo = nome.replaceAll(':', '').trim();
+
+  // Nome da entrada: só o emisor, ou o emisor e o nome escrito. Este
+  // tamén se codifica: pode levar espazos e tiles.
+  let etiqueta = emisor;
+
+  if (nomeLimpo !== '')
+  {
+    etiqueta = emisor + ':' + encodeURIComponent(nomeLimpo);
+  }
+
+  const enderezo = 'otpauth://totp/' + etiqueta + '?secret=' + clave + '&issuer=' + emisor;
 
   return enderezo;
 }

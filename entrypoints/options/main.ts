@@ -1,5 +1,5 @@
 // Páxina de opcións: mostra o estado da protección e garda os cambios
-// da persona.
+// da persona. A sección da persoa de apoio está en persoa.ts.
 //
 // A páxina só garda (datos.ts). O service worker aplica os cambios ás
 // regras, e esta páxina vólvese pintar cando o almacenamento avisa de
@@ -16,6 +16,7 @@ import
 import
 {
   lerDatos,
+  lerPersoa,
   gardarPausa,
   gardarEspera,
   borrarPausa,
@@ -24,6 +25,14 @@ import
 } from '@/control_acceso/datos';                     // datos gardados e opcións
 import type { Opcion } from '@/control_acceso/datos';
 import { textoHora } from '@/control_acceso/horas';  // horas escritas para a persona
+import
+{
+  elemento,
+  mostrar,
+  radios,
+  escollido,
+} from './elementos';                                // buscar e cambiar elementos da páxina
+import { pintarPersoa, prepararPersoa } from './persoa';  // sección da persoa de apoio
 
 
 // Un minuto, en milisegundos
@@ -42,32 +51,6 @@ let ultimoPintado = 0;
 
 // Temporizador do repintado no próximo cambio de estado
 let temporizador: number | null = null;
-
-
-/**
- * Busca un elemento da páxina polo seu id. Se non existe, o HTML e
- * este código non coinciden: devolve un erro claro.
- */
-function elemento(id: string): HTMLElement
-{
-  const atopado = document.getElementById(id);
-
-  if (atopado === null)
-  {
-    throw new Error(`Falta o elemento #${id} en options.html`);
-  }
-
-  return atopado;
-}
-
-
-/**
- * Mostra ou oculta un elemento
- */
-function mostrar(id: string, visible: boolean): void
-{
-  elemento(id).hidden = !visible;
-}
 
 
 /**
@@ -100,37 +83,9 @@ function crearOpcions(id: string, nome: string, opcions: Opcion[]): void
 
 
 /**
- * Devolve os radios dun grupo
- */
-function radios(nome: string): HTMLInputElement[]
-{
-  const lista = document.querySelectorAll<HTMLInputElement>(`input[name="${nome}"]`);
-
-  return Array.from(lista);
-}
-
-
-/**
- * Devolve a duración escollida nun grupo de radios, en milisegundos, ou
- * null se non hai ningún escollido
- */
-function escollido(nome: string): number | null
-{
-  for (const radio of radios(nome))
-  {
-    if (radio.checked)
-    {
-      return Number(radio.value);
-    }
-  }
-
-  return null;
-}
-
-
-/**
  * Escribe na tarxeta de pausa cando empezaría e remataría unha pausa
- * pedida agora, coa duración escollida e a espera actual
+ * pedida agora, coa duración escollida: coa espera actual (sen persoa)
+ * ou xa (co código da persoa)
  */
 function pintarPrevision(): void
 {
@@ -143,9 +98,11 @@ function pintarPrevision(): void
 
   const agora = Date.now();
   const pausa = calcularPausa(esperaActual, duracion, false, agora);
+  const pausaConCodigo = calcularPausa(esperaActual, duracion, true, agora);
 
   elemento('previsto-inicio').textContent = textoHora(pausa.desde, agora);
   elemento('previsto-fin').textContent = textoHora(pausa.ata, agora);
+  elemento('previsto-fin-codigo').textContent = textoHora(pausaConCodigo.ata, agora);
 }
 
 
@@ -166,21 +123,22 @@ function pintarEspera(espera: number): void
 
 
 /**
- * Prepara o control da duración. Coa protección activa pódese escoller;
- * cunha pausa pedida ou en curso, queda bloqueado e marca a duración
- * desa pausa.
+ * Prepara o control da duración. Coa protección activa pódese escoller,
+ * salvo se non se pode pausar (clave non válida); cunha pausa pedida ou
+ * en curso, queda bloqueado e marca a duración desa pausa.
  *
  * @param activa - se a protección está activa e sen pausa pedida
+ * @param podeEscoller - se se pode escoller agora
  * @param gardada - duración da pausa gardada, ou null se non hai
  */
-function pintarDuracion(activa: boolean, gardada: number | null): void
+function pintarDuracion(activa: boolean, podeEscoller: boolean, gardada: number | null): void
 {
   const lista = radios('duracion');
 
   // Bloquear ou desbloquear, e marcar a duración da pausa gardada
   for (const radio of lista)
   {
-    radio.disabled = !activa;
+    radio.disabled = !podeEscoller;
 
     if (!activa)
     {
@@ -200,8 +158,9 @@ function pintarDuracion(activa: boolean, gardada: number | null): void
 
 
 /**
- * Le os datos e pinta a páxina enteira: a tarxeta do estado, a pausa e
- * a espera. Programa tamén o repintado para cando o estado cambie só.
+ * Le os datos e pinta a páxina enteira: a tarxeta do estado, a pausa, a
+ * espera e a persoa de apoio. Programa tamén o repintado para cando o
+ * estado cambie só.
  */
 async function pintar(): Promise<void>
 {
@@ -210,6 +169,7 @@ async function pintar(): Promise<void>
   const este = ultimoPintado;
 
   const datos = await lerDatos();
+  const persoa = await lerPersoa();
 
   // Se mentres tanto empezou outro pintado, ese xa pinta datos máis novos
   if (este !== ultimoPintado)
@@ -225,8 +185,18 @@ async function pintar(): Promise<void>
   mostrar('estado-pedida', estado === 'pausaPedida');
   mostrar('estado-pausa', estado === 'enPausa');
 
-  // 2. Sección da pausa: sempre no mesmo sitio, só cambia a segunda fila
-  mostrar('pausa-nova', estado === 'activa');
+  // Se hai persoa de apoio, e se a súa clave non é válida: entón o
+  // aviso vai na tarxeta e non se pode pausar
+  const conPersoa = persoa.estadoClave !== 'ningunha';
+  const claveInvalida = persoa.estadoClave === 'invalida';
+
+  mostrar('aviso-clave', claveInvalida);
+
+  // 2. Sección da pausa: sempre no mesmo sitio, só cambia a segunda fila.
+  //    Coa protección activa: pedila (sen persoa) ou pausar co código
+  //    (con persoa). Coa clave non válida, ningunha das dúas.
+  mostrar('pausa-nova', estado === 'activa' && !conPersoa);
+  mostrar('pausa-con-codigo', estado === 'activa' && persoa.estadoClave === 'valida');
   mostrar('pausa-pedida', estado === 'pausaPedida');
   mostrar('pausa-en-curso', estado === 'enPausa');
 
@@ -242,15 +212,19 @@ async function pintar(): Promise<void>
     duracionGardada = datos.pausaAta - datos.pausaDesde;
   }
 
-  pintarDuracion(estado === 'activa', duracionGardada);
+  pintarDuracion(estado === 'activa', estado === 'activa' && !claveInvalida, duracionGardada);
 
   esperaActual = datos.espera;
   pintarPrevision();
 
-  // 3. Espera
+  // 3. Espera: só sen persoa, que é cando se usa
+  mostrar('seccion-espera', !conPersoa);
   pintarEspera(datos.espera);
 
-  // 4. Repintar cando o estado cambie só (empeza ou acaba a pausa).
+  // 4. Persoa de apoio
+  pintarPersoa(persoa, estado, datos.espera, agora);
+
+  // 5. Repintar cando o estado cambie só (empeza ou acaba a pausa).
   //    O inicio da pausa non escribe nada no almacenamento, así que
   //    ningún aviso de cambio o anunciaría.
   if (temporizador !== null)
@@ -269,8 +243,8 @@ async function pintar(): Promise<void>
 
 
 /**
- * Pide unha pausa coa duración escollida. Sen persona de confianza,
- * empeza cando acaba a espera.
+ * Pide unha pausa coa duración escollida. É a pausa sen persoa de
+ * apoio: empeza cando acaba a espera.
  */
 async function pedirPausa(): Promise<void>
 {
@@ -288,6 +262,15 @@ async function pedirPausa(): Promise<void>
   const estado = calcularEstado(datos.pausaDesde, datos.pausaAta, agora);
 
   if (estado !== 'activa')
+  {
+    return;
+  }
+
+  // Se noutra pestana se engadiu unha persoa, a pausa xa só se pode
+  // pedir co seu código
+  const persoa = await lerPersoa();
+
+  if (persoa.estadoClave !== 'ningunha')
   {
     return;
   }
@@ -375,6 +358,7 @@ function arrancar(): void
   crearOpcions('esperas', 'espera', opcionsDeEspera());
 
   prepararIncognito();
+  prepararPersoa(pintar);
 
   // Botóns e controis
   elemento('pedir-pausa').addEventListener('click', pedirPausa);

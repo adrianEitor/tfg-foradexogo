@@ -22,5 +22,8 @@
     "vitest": "^5.1.1",
     "web-ext": "^10.5.0",
     "wxt": "^0.21.3"
+  },
+  "dependencies": {
+    "lean-qr": "^2.7.4"
   }
 }

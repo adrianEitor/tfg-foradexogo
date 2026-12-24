@@ -105,17 +105,17 @@ export function proximoCambio(pausaDesde: number | null, pausaAta: number | null
 /**
  * Calcula as horas dunha pausa nova.
  *
- * Sen persona de confianza, a pausa empeza cando acaba a espera. Con
- * persona, empeza xa: quen chama ten que comprobar antes o seu código.
+ * Sen persoa de apoio, a pausa empeza cando acaba a espera. Con
+ * persoa, empeza xa: quen chama ten que comprobar antes o seu código.
  *
  * @param espera - duración da espera, en milisegundos
  * @param duracion - duración da pausa, en milisegundos
- * @param conPersona - se hai persona de confianza (e xa deu o seu código)
+ * @param conPersona - se hai persoa de apoio (e xa deu o seu código)
  * @param agora - hora actual
  */
 export function calcularPausa(espera: number, duracion: number, conPersona: boolean, agora: number): Pausa
 {
-  // Hora de inicio: xa (con persona) ou ao acabar a espera (sen persona)
+  // Hora de inicio: xa (con persoa) ou ao acabar a espera (sen persoa)
   let desde: number;
 
   if (conPersona)

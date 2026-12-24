@@ -157,10 +157,10 @@ describe('proximoCambio', () =>
 });
 
 
-// Unha pausa de 15 minutos cunha espera de 1 hora, sen e con persona
+// Unha pausa de 15 minutos cunha espera de 1 hora, sen e con persoa
 describe('calcularPausa', () =>
 {
-  it('sen persona, empeza ao acabar a espera', () =>
+  it('sen persoa, empeza ao acabar a espera', () =>
   {
     const pausa = calcularPausa(HORA, 15 * MINUTO, false, AGORA);
 
@@ -168,7 +168,7 @@ describe('calcularPausa', () =>
     expect(pausa.ata).toBe(AGORA + HORA + 15 * MINUTO);
   });
 
-  it('con persona, empeza xa e a espera non conta', () =>
+  it('con persoa, empeza xa e a espera non conta', () =>
   {
     const pausa = calcularPausa(HORA, 15 * MINUTO, true, AGORA);
 
