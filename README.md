@@ -4,6 +4,18 @@ Browser extension (Manifest V3) that detects and blocks online gambling websites
 
 Bachelor's Thesis (TFG) in Computer Engineering, University of Santiago de Compostela (USC).
 
+## Demo
+
+**Blocked by its address:** the site is on the lists, so it never loads.
+
+<img src="docs/bloqueo-lista.gif" width="640" alt="Typing bet365.es in the address bar: the block page appears immediately, because the site is on the list of licensed operators">
+
+**Blocked by its content:** the site is not on any list, so the page is analysed first.
+
+<img src="docs/bloqueo-contido.gif" width="640" alt="Typing casino.example in the address bar: a checking message is shown for about two seconds and then the block page appears, because of the page content">
+
+*`casino.example` is a sample page made for this demo.*
+
 ## Features (v0.3.0)
 
 Two independent detection levels. Blocked pages are replaced by the extension's block page, which shows the reason.
@@ -29,6 +41,10 @@ A content script analyses every http/https page (main frame only) unless the pro
 - An overlay covers the page during the first analysis. A `MutationObserver` analyses it again when new content arrives or the URL changes without reloading.
 
 ### Access control
+
+<img src="docs/opcions.png" width="560" alt="Options page with a support person added: pausing the protection asks for their code">
+
+<img src="docs/popup.png" width="280" alt="Popup showing that the protection is active">
 
 Protection can be paused from the options page, but not on impulse:
 
@@ -93,6 +109,7 @@ data/
 scripts/                      Python scripts that download the sources and generate the rules
 public/rules/                 generated Chrome rules (dgoj.json, hagezi.json, marcas.json)
 public/*.txt                  licenses included in the package
+docs/                         images of this README
 wxt.config.ts                 extension manifest configuration
 ```
 
