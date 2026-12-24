@@ -42,11 +42,9 @@ A content script analyses every http/https page (main frame only) unless the pro
 
 ### Access control
 
-<img src="docs/opcions.png" width="560" alt="Options page with a support person added: pausing the protection asks for their code">
-
-<img src="docs/popup.png" width="280" alt="Popup showing that the protection is active">
-
 Protection can be paused from the options page, but not on impulse:
+
+<img src="docs/opcions.png" width="480" alt="Options page with a support person added: pausing the protection asks for their code">
 
 - **Waiting time:** a pause (15 minutes or 1 hour) starts only after a wait of 1, 12 or 24 hours, and can be cancelled at any time. The wait can be increased but never reduced.
 - **Support person (optional):** someone you trust scans a QR code with their phone. From then on, pausing the protection or removing that person requires a 6-digit code (TOTP, RFC 6238) from their phone, and the pause starts immediately. Five wrong codes in a row block new attempts for 5 minutes.
