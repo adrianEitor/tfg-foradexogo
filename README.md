@@ -85,3 +85,5 @@ wxt.config.ts                 extension manifest configuration
 ## License
 
 Licensed under the [GNU GPL v3.0](LICENSE). The HaGeZi list is also distributed under the GPL-3.0.
+
+The thesis in `memoria/` is not covered by the GPL: all rights reserved (see [memoria/LICENSE](memoria/LICENSE)).
