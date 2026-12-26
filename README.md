@@ -62,7 +62,7 @@ Download the zip from [Releases](../../releases) and unzip it. In `chrome://exte
 
 ## Development
 
-Tested with Node.js 24.21.0, npm 11.19.0, WXT 0.21.5, Vitest 5.1.1, Python 3.12.3 and Chrome 158 (minimum: Chrome 101).
+Tested with Node.js 24.21.0, npm 11.19.0, WXT 0.21.5, Vitest 5.1.1, Python 3.12.3 and Chrome 159 (minimum: Chrome 101).
 
 ```bash
 npm install          # install dependencies
