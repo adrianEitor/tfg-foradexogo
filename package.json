@@ -2,7 +2,7 @@
   "name": "foradexogo",
   "description": "Extensión de navegador para a detección e bloqueo de sitios web de apostas en liña.",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -22,5 +22,8 @@
     "vitest": "^5.1.1",
     "web-ext": "^10.5.0",
     "wxt": "^0.21.3"
+  },
+  "dependencies": {
+    "lean-qr": "^2.7.4"
   }
 }

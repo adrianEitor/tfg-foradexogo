@@ -5,6 +5,9 @@
   --texto: #1d1d1f;
   --texto-suave: #6e6e73;
   --verde: #34c759;
+  --laranxa: #ff9500;
+  --control: #e8e8ed;
+  --separador: #d1d1d6;
   color-scheme: light dark;
 }
 
@@ -16,15 +19,18 @@
     --texto: #f5f5f7;
     --texto-suave: #a1a1a6;
     --verde: #30d158;
+    --laranxa: #ff9f0a;
+    --control: #3a3a3c;
+    --separador: #3a3a3c;
   }
 }
 
 /* Corpo: ancho fixo e tipografía do sistema */
 body
 {
-  width: 320px;
+  width: 280px;
   margin: 0;
-  padding: 20px;
+  padding: 12px 16px 16px;
   background: var(--fondo);
   color: var(--texto);
   font-family: system-ui, sans-serif;
@@ -32,44 +38,103 @@ body
   line-height: 1.5;
 }
 
-/* Cabeceira: icona e nome na mesma liña */
+/* Cabeceira: icona, nome e engranaxe na mesma liña, cunha liña fina
+   debaixo */
 header
 {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--separador);
 }
 
+/* O nome ocupa o espazo libre: así a engranaxe queda á dereita */
 h1
 {
+  flex: 1;
   margin: 0;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 600;
 }
 
-/* Estado: punto verde e texto */
+p
+{
+  margin: 0;
+}
+
+/* Estado: punto de cor, texto e, se hai pausa, a súa hora */
 .estado
+{
+  margin-top: 14px;
+}
+
+.estado-titulo
 {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 18px 0 6px;
   font-size: 15px;
   font-weight: 500;
 }
 
+/* Detalle: aliñado co texto, despois do punto, e en gris para que o
+   título destaque */
+.estado-detalle
+{
+  margin-left: 17px;
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
 .punto
 {
+  flex: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
   background: var(--verde);
 }
 
-/* Descrición: máis pequena e en gris */
-.descricion
+/* En pausa, o punto pasa a laranxa. O texto di o mesmo: a cor non vai
+   soa. */
+.en-pausa .punto
 {
-  margin: 0;
+  background: var(--laranxa);
+}
+
+/* Botón das opcións: redondo, só coa icona. O fondo só aparece ao pasar
+   o rato, como nos botóns de icona do sistema. */
+.engranaxe
+{
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
   color: var(--texto-suave);
-  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.engranaxe:hover
+{
+  background: var(--control);
+  color: var(--texto);
+}
+
+/* Contorno visible ao navegar co teclado */
+button:focus-visible
+{
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+/* hidden ten que gañar ás regras con display */
+[hidden]
+{
+  display: none !important;
 }

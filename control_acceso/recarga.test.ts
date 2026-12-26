@@ -1,0 +1,136 @@
+// Probas da recarga das pestanas ao rematar a pausa. Execútanse con:
+// npm test
+
+import { describe, expect, it } from 'vitest';          // funcións para escribir probas
+import
+{
+  idsParaRecargar,
+  seActivaAlgunGrupo,
+} from '@/control_acceso/recarga';                      // funcións que se proban
+
+
+// Os tres grupos de regras do manifesto
+const TODOS = ['dgoj', 'hagezi', 'marcas'];
+
+// Cada caso: unha pestana, os ids que se esperan e por que
+const CASOS_PESTANA =
+[
+  {
+    motivo: 'unha web https recárgase',
+    pestana: { id: 7, discarded: false, url: 'https://exemplo.com/' },
+    esperado: [7],
+  },
+  {
+    motivo: 'unha web http recárgase',
+    pestana: { id: 7, discarded: false, url: 'http://exemplo.com/' },
+    esperado: [7],
+  },
+  {
+    motivo: 'cargando a primeira páxina, vale o enderezo que está cargando',
+    pestana: { id: 7, discarded: false, url: '', pendingUrl: 'https://exemplo.com/' },
+    esperado: [7],
+  },
+  {
+    motivo: 'unha pestana durmida non se recarga',
+    pestana: { id: 7, discarded: true, url: 'https://exemplo.com/' },
+    esperado: [],
+  },
+  {
+    motivo: 'unha páxina do navegador non se recarga',
+    pestana: { id: 7, discarded: false, url: 'chrome://extensions/' },
+    esperado: [],
+  },
+  {
+    motivo: 'a páxina de bloqueo da extensión non se recarga',
+    pestana: { id: 7, discarded: false, url: 'chrome-extension://abcdefghijklmnop/bloqueo.html?fonte=dgoj' },
+    esperado: [],
+  },
+  {
+    motivo: 'sen enderezo non se recarga',
+    pestana: { id: 7, discarded: false },
+    esperado: [],
+  },
+  {
+    motivo: 'sen id non se pode recargar',
+    pestana: { discarded: false, url: 'https://exemplo.com/' },
+    esperado: [],
+  },
+];
+
+// Cada caso: grupos activos antes e despois, o esperado e por que
+const CASOS_GRUPOS =
+[
+  {
+    motivo: 'ao rematar a pausa actívanse todos',
+    antes: [],
+    despois: TODOS,
+    esperado: true,
+  },
+  {
+    motivo: 'se faltaba un só grupo, tamén',
+    antes: ['dgoj', 'marcas'],
+    despois: TODOS,
+    esperado: true,
+  },
+  {
+    motivo: 'coa protección xa activa non se activa nada',
+    antes: TODOS,
+    despois: TODOS,
+    esperado: false,
+  },
+  {
+    motivo: 'ao empezar a pausa non se activa nada',
+    antes: TODOS,
+    despois: [],
+    esperado: false,
+  },
+  {
+    motivo: 'en pausa sen cambios non se activa nada',
+    antes: [],
+    despois: [],
+    esperado: false,
+  },
+];
+
+
+describe('idsParaRecargar', () =>
+{
+  for (const caso of CASOS_PESTANA)
+  {
+    it(caso.motivo, () =>
+    {
+      const resultado = idsParaRecargar([caso.pestana]);
+
+      expect(resultado).toEqual(caso.esperado);
+    });
+  }
+
+  it('entre varias pestanas, devolve só as que hai que recargar e na mesma orde', () =>
+  {
+    const pestanas =
+    [
+      { id: 1, discarded: false, url: 'https://exemplo.com/' },
+      { id: 2, discarded: false, url: 'chrome://extensions/' },
+      { id: 3, discarded: true, url: 'https://exemplo.com/' },
+      { id: 4, discarded: false, url: 'http://exemplo.org/' },
+    ];
+
+    const resultado = idsParaRecargar(pestanas);
+
+    expect(resultado).toEqual([1, 4]);
+  });
+});
+
+
+describe('seActivaAlgunGrupo', () =>
+{
+  for (const caso of CASOS_GRUPOS)
+  {
+    it(caso.motivo, () =>
+    {
+      const resultado = seActivaAlgunGrupo(caso.antes, caso.despois);
+
+      expect(resultado).toBe(caso.esperado);
+    });
+  }
+});
