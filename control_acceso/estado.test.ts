@@ -8,6 +8,7 @@ import
   calcularPausa,
   podeCambiarEspera,
 } from '@/control_acceso/estado';                    // funcións que se proban
+import type { Estado } from '@/control_acceso/estado';
 
 
 // Unidades de tempo, en milisegundos
@@ -178,21 +179,39 @@ describe('calcularPausa', () =>
 });
 
 
-// Regra de asimetría para a espera
+// Cada caso: un estado da protección e se nel se pode baixar a espera
+const CASOS_ESPERA: { estado: Estado; podeBaixar: boolean }[] =
+[
+  { estado: 'activa', podeBaixar: false },
+  { estado: 'pausaPedida', podeBaixar: false },
+  { estado: 'enPausa', podeBaixar: true },
+];
+
+
+// En cada estado: subir a espera, deixala igual e baixala
 describe('podeCambiarEspera', () =>
 {
-  it('subir a espera permítese', () =>
+  for (const caso of CASOS_ESPERA)
   {
-    expect(podeCambiarEspera(HORA, 12 * HORA)).toBe(true);
-  });
+    it(caso.estado + ': subir a espera permítese', () =>
+    {
+      const resultado = podeCambiarEspera(HORA, 12 * HORA, caso.estado);
 
-  it('deixala igual permítese', () =>
-  {
-    expect(podeCambiarEspera(12 * HORA, 12 * HORA)).toBe(true);
-  });
+      expect(resultado).toBe(true);
+    });
 
-  it('baixar a espera non se permite', () =>
-  {
-    expect(podeCambiarEspera(24 * HORA, HORA)).toBe(false);
-  });
+    it(caso.estado + ': deixala igual permítese', () =>
+    {
+      const resultado = podeCambiarEspera(12 * HORA, 12 * HORA, caso.estado);
+
+      expect(resultado).toBe(true);
+    });
+
+    it(caso.estado + ': baixala só se permite en pausa', () =>
+    {
+      const resultado = podeCambiarEspera(24 * HORA, HORA, caso.estado);
+
+      expect(resultado).toBe(caso.podeBaixar);
+    });
+  }
 });

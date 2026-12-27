@@ -138,17 +138,18 @@ export function calcularPausa(espera: number, duracion: number, conPersona: bool
 
 
 /**
- * Di se se pode cambiar a espera.
- *
- * Regra de asimetría: endurecer a protección é inmediato e relaxala non.
- * Subir a espera endurece; baixala relaxaría, e non se permite.
+ * Di se se pode cambiar a espera no estado actual: baixala protexe menos,
+ * así que só se pode en pausa; subila, sempre.
  *
  * @param actual - espera actual, en milisegundos
  * @param nova - espera que se quere poñer, en milisegundos
+ * @param estado - estado da protección
  */
-export function podeCambiarEspera(actual: number, nova: number): boolean
+export function podeCambiarEspera(actual: number, nova: number, estado: Estado): boolean
 {
-  if (nova < actual)
+  // Cunha pausa pedida aínda non: a protección segue activa ata que
+  // empeza
+  if (nova < actual && estado !== 'enPausa')
   {
     return false;
   }

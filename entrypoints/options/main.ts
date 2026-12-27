@@ -14,6 +14,7 @@ import
   calcularPausa,
   podeCambiarEspera,
 } from '@/control_acceso/estado';                    // regras do control de acceso
+import type { Estado } from '@/control_acceso/estado';
 import { axustesPorDefecto, protexeMenos } from '@/control_acceso/axustes';  // axustes do bloqueo
 import
 {
@@ -110,17 +111,20 @@ function pintarPrevision(): void
 
 
 /**
- * Marca a espera actual no seu control e desactiva as máis curtas, que
- * xa non se poden escoller
+ * Marca a espera actual no seu control e desactiva as que non se poden
+ * escoller agora: as máis curtas, se non hai unha pausa en curso
+ *
+ * @param espera - espera gardada
+ * @param estado - estado da protección
  */
-function pintarEspera(espera: number): void
+function pintarEspera(espera: number, estado: Estado): void
 {
   for (const radio of radios('espera'))
   {
     const valor = Number(radio.value);
 
     radio.checked = valor === espera;
-    radio.disabled = !podeCambiarEspera(espera, valor);
+    radio.disabled = !podeCambiarEspera(espera, valor, estado);
   }
 }
 
@@ -229,7 +233,7 @@ async function pintar(): Promise<void>
 
   // 3. Espera: só sen persoa, que é cando se usa
   mostrar('seccion-espera', !conPersoa);
-  pintarEspera(datos.espera);
+  pintarEspera(datos.espera, estado);
 
   // 4. Persoa de apoio
   pintarPersoa(persoa, estado, datos.espera, agora);
@@ -312,9 +316,9 @@ async function reactivar(): Promise<void>
 
 
 /**
- * Garda a espera escollida no control. Só se pode subir: as máis curtas
- * están desactivadas e, por se acaso, compróbase cos datos gardados.
- * Subila endurece a protección, así que non se pide confirmación.
+ * Garda a espera escollida no control, se se pode cambiar agora. Se non se
+ * pode, a pausa rematou ou outra pestana cambiou a espera desde o último
+ * pintado: repíntase a páxina, que xa o mostra.
  */
 async function escollerEspera(): Promise<void>
 {
@@ -325,18 +329,17 @@ async function escollerEspera(): Promise<void>
     return;
   }
 
-  // Comprobar coa espera gardada agora, non coa do último pintado (outra
-  // pestana puido subila mentres tanto)
+  // Comprobar cos datos gardados agora, non cos do último pintado
   const datos = await lerDatos();
+  const estado = calcularEstado(datos.pausaDesde, datos.pausaAta, Date.now());
 
-  if (podeCambiarEspera(datos.espera, nova))
+  if (!podeCambiarEspera(datos.espera, nova, estado))
   {
-    await gardarEspera(nova);
+    await pintar();
+    return;
   }
-  else
-  {
-    pintarEspera(datos.espera);
-  }
+
+  await gardarEspera(nova);
 }
 
 
