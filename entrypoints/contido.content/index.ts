@@ -16,11 +16,12 @@
 // quítase ao momento; se parece, mantense ata o tempo máximo, por se
 // chega o que falta para bloqueala.
 //
-// Se a protección está en pausa ou a web está permitida (control de
-// acceso), quítase o overlay e non se analiza a páxina. Só se mira ao
-// cargala: unha pausa que empeza coa páxina aberta cóntase na seguinte
-// carga. Ao rematar a pausa, ou ao quitar unha web das permitidas, o
-// service worker recarga as pestanas.
+// Se a protección está en pausa, a análise do contido está desactivada ou
+// a web está permitida (control de acceso), quítase o overlay e non se
+// analiza a páxina. Só se mira ao cargala: unha pausa que empeza coa
+// páxina aberta cóntase na seguinte carga. Ao rematar a pausa, ao activar
+// a análise ou ao quitar unha web das permitidas, o service worker recarga
+// as pestanas.
 //
 // Orde do ficheiro: cada función defínese antes de usala.
 
@@ -60,7 +61,7 @@ import {                                                                  // lec
   extraerNomes,
   extraerDatosBuscadores,
 } from './extraccion';
-import { lerDatos } from '@/control_acceso/datos';                       // pausa e webs permitidas
+import { lerDatos } from '@/control_acceso/datos';                       // pausa e axustes do bloqueo
 import type { Datos } from '@/control_acceso/datos';                     // datos xa comprobados
 import { calcularEstado } from '@/control_acceso/estado';                // estado da protección
 import { estaPermitido } from '@/control_acceso/dominios';               // se a web está permitida
@@ -667,9 +668,10 @@ function empezar(): void
 
 
 /**
- * Mira se hai que analizar a páxina: non se analiza en pausa nin se a web
- * está permitida. Nese caso quita o overlay xa, sen esperar a que remate
- * o HTML, para que a páxina se vexa canto antes.
+ * Mira se hai que analizar a páxina: non se analiza en pausa, coa análise
+ * do contido desactivada nin se a web está permitida. Neses casos quita o
+ * overlay xa, sen esperar a que remate o HTML, para que a páxina se vexa
+ * canto antes.
  *
  * Se non se pode ler o almacenamento, analízase: a protección séguese
  * aplicando.
@@ -696,6 +698,12 @@ async function haiQueAnalizar(): Promise<boolean>
   if (estado === 'enPausa')
   {
     quitarOverlay('protección en pausa');
+    return false;
+  }
+
+  if (!datos.axustes.contido)
+  {
+    quitarOverlay('análise do contido desactivada');
     return false;
   }
 

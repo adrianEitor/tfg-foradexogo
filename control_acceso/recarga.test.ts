@@ -95,10 +95,11 @@ const CASOS_GRUPOS =
 
 
 // Axustes de exemplo: todo activado e sen webs permitidas, cunha web
-// permitida, e coas listas desactivadas
-const NORMAIS: Axustes = { permitidas: [], hagezi: true, marcas: true };
-const CON_WEB: Axustes = { permitidas: ['exemplo.com'], hagezi: true, marcas: true };
-const SEN_LISTAS: Axustes = { permitidas: [], hagezi: false, marcas: false };
+// permitida, coas listas desactivadas e coa análise do contido desactivada
+const NORMAIS: Axustes = { permitidas: [], hagezi: true, marcas: true, contido: true };
+const CON_WEB: Axustes = { ...NORMAIS, permitidas: ['exemplo.com'] };
+const SEN_LISTAS: Axustes = { ...NORMAIS, hagezi: false, marcas: false };
+const SEN_ANALISE: Axustes = { ...NORMAIS, contido: false };
 
 // Cada caso: os axustes antes e despois, se protexen máis e por que
 const CASOS_AXUSTES =
@@ -132,6 +133,24 @@ const CASOS_AXUSTES =
     antes: { ...SEN_LISTAS, permitidas: ['exemplo.com'] },
     despois: SEN_LISTAS,
     esperado: true,
+  },
+  {
+    motivo: 'activar a análise do contido, si',
+    antes: SEN_ANALISE,
+    despois: NORMAIS,
+    esperado: true,
+  },
+  {
+    motivo: 'desactivar a análise do contido, non',
+    antes: NORMAIS,
+    despois: SEN_ANALISE,
+    esperado: false,
+  },
+  {
+    motivo: 'activar as listas coa análise desactivada, non: detéctao seActivaAlgunGrupo',
+    antes: { ...SEN_LISTAS, contido: false },
+    despois: SEN_ANALISE,
+    esperado: false,
   },
 ];
 

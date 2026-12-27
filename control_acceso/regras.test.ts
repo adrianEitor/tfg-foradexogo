@@ -79,7 +79,7 @@ describe('decidirGrupos', () =>
   {
     it(caso.motivo, () =>
     {
-      const axustes = { permitidas: [], hagezi: caso.hagezi, marcas: caso.marcas };
+      const axustes = { ...axustesPorDefecto(), hagezi: caso.hagezi, marcas: caso.marcas };
 
       const decision = decidirGrupos(TODOS, axustes, caso.estado);
 

@@ -327,6 +327,26 @@
           seguir bloqueadas.
           <span id="listas-recarga" hidden>Ao activar unha lista, recárganse todas as pestanas abertas.</span>
         </p>
+
+        <!-- Análise do contido. O seu interruptor funciona coma os das
+             listas. -->
+        <h3 class="cabeceira">Análise do contido</h3>
+        <div class="grupo">
+          <div class="fila sen-salto">
+            <span class="etiqueta-con-axuda">
+              <label for="analise-contido">Detectar webs de xogo polo seu contido</label>
+              <span class="axuda" id="contido-axuda">
+                Analiza as páxinas que se abren para recoñecer webs de xogo
+                que as listas non bloquean.
+              </span>
+            </span>
+            <input class="interruptor" id="analise-contido" type="checkbox" role="switch" checked disabled aria-describedby="contido-axuda" />
+          </div>
+        </div>
+        <p class="nota" id="contido-nota" hidden>
+          Coa análise desactivada, só se bloquean as webs das listas activadas.
+          <span id="contido-recarga" hidden>Ao activala, recárganse todas as pestanas abertas.</span>
+        </p>
       </section>
 
       <!-- Ventás de incógnito. main.ts mostra unha das dúas filas. -->

@@ -5,7 +5,8 @@
 //   espera        → duración da espera antes dunha pausa, en milisegundos
 //   pausaDesde    → hora á que empeza a pausa pedida (se hai)
 //   pausaAta      → hora á que acaba esa pausa (se hai)
-//   axustes       → o que se bloquea: as webs permitidas (se se cambiou)
+//   axustes       → o que se bloquea: as webs permitidas, as listas e a
+//                   análise do contido (se se cambiou algo)
 //   clave         → clave TOTP da persoa de apoio (se hai)
 //   ultimoPaso    → último paso TOTP usado (se hai)
 //   fallos        → códigos incorrectos seguidos (se hai)

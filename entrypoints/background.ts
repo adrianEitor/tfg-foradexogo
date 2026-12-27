@@ -14,7 +14,8 @@
 // chegue tamén ao que xa estaba aberto. Pasa en dous casos:
 //   - actívanse regras que estaban desactivadas (rematou unha pausa ou
 //     activouse unha lista)
-//   - os axustes novos protexen máis (quitouse unha web permitida)
+//   - os axustes novos protexen máis (quitouse unha web permitida ou
+//     activouse a análise do contido)
 
 import type { Browser } from 'wxt/browser';                                 // tipo dun cambio gardado
 import { calcularEstado, proximoCambio } from '@/control_acceso/estado';   // regras do estado

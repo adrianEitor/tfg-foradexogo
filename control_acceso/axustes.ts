@@ -15,12 +15,14 @@ import type { Estado } from '@/control_acceso/estado';                      // e
 //   permitidas → dominios das webs que non se bloquean
 //   hagezi     → se a lista HaGeZi está activada
 //   marcas     → se a lista das marcas está activada
+//   contido    → se a análise do contido está activada
 // A lista da DGOJ non está aquí porque non se pode desactivar.
 export interface Axustes
 {
   permitidas: string[];
   hagezi: boolean;
   marcas: boolean;
+  contido: boolean;
 }
 
 
@@ -36,6 +38,7 @@ export function axustesPorDefecto(): Axustes
     permitidas: [],
     hagezi: true,
     marcas: true,
+    contido: true,
   };
 }
 
@@ -76,13 +79,13 @@ function comprobarPermitidas(valor: unknown): string[]
 
 
 /**
- * Comproba se unha lista está activada, segundo o que se leu do
- * almacenamento. Só un false a desactiva: se o dato falta ou é raro, a
- * lista queda activada.
+ * Di se unha lista ou a análise do contido quedan activadas, segundo o que
+ * se leu do almacenamento. Só un false as desactiva: se o dato falta ou é
+ * raro, quedan activadas.
  *
  * @param valor - o que había gardado (undefined se nunca se gardou)
  */
-function comprobarLista(valor: unknown): boolean
+function quedaActivado(valor: unknown): boolean
 {
   return valor !== false;
 }
@@ -109,8 +112,9 @@ export function comprobarAxustes(valor: unknown): Axustes
 
   return {
     permitidas: comprobarPermitidas(gardados.permitidas),
-    hagezi: comprobarLista(gardados.hagezi),
-    marcas: comprobarLista(gardados.marcas),
+    hagezi: quedaActivado(gardados.hagezi),
+    marcas: quedaActivado(gardados.marcas),
+    contido: quedaActivado(gardados.contido),
   };
 }
 
@@ -143,6 +147,12 @@ export function protexeMenos(antes: Axustes, despois: Axustes): boolean
   }
 
   if (antes.marcas && !despois.marcas)
+  {
+    return true;
+  }
+
+  // Análise do contido: se se desactivou
+  if (antes.contido && !despois.contido)
   {
     return true;
   }

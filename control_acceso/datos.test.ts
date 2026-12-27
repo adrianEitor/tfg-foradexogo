@@ -278,7 +278,7 @@ describe('gardar e borrar a persoa', () =>
       espera: 2 * MINUTO,
       pausaDesde: AGORA,
       pausaAta: AGORA + MINUTO,
-      axustes: { permitidas: ['exemplo.com'], hagezi: false, marcas: true },
+      axustes: { permitidas: ['exemplo.com'], hagezi: false, marcas: true, contido: false },
     };
 
     await fakeBrowser.storage.local.set(outros);
@@ -365,7 +365,7 @@ describe('lerDatos: os axustes', () =>
 
   it('o que garda gardarAxustes lese igual e non toca a espera', async () =>
   {
-    const axustes = { permitidas: ['exemplo.com', 'outra.com'], hagezi: false, marcas: true };
+    const axustes = { permitidas: ['exemplo.com', 'outra.com'], hagezi: false, marcas: true, contido: false };
 
     await fakeBrowser.storage.local.set({ espera: 2 * MINUTO });
     await gardarAxustes(axustes);

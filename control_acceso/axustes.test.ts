@@ -105,19 +105,23 @@ const CASOS_PROTEXE_MENOS =
   },
 ];
 
-// Cada caso: o que hai gardado nunha lista, se queda activada e por que
-const CASOS_COMPROBAR_LISTA =
+// Cada caso: o que hai gardado nun axuste con interruptor, se queda
+// activado e por que
+const CASOS_COMPROBAR_ACTIVADO =
 [
-  { motivo: 'nunca se gardou: activada', gardado: undefined, esperado: true },
-  { motivo: 'true: activada', gardado: true, esperado: true },
-  { motivo: 'false: desactivada', gardado: false, esperado: false },
-  { motivo: 'un texto: activada', gardado: 'false', esperado: true },
-  { motivo: 'un número: activada', gardado: 0, esperado: true },
-  { motivo: 'null: activada', gardado: null, esperado: true },
+  { motivo: 'nunca se gardou: activado', gardado: undefined, esperado: true },
+  { motivo: 'true: activado', gardado: true, esperado: true },
+  { motivo: 'false: desactivado', gardado: false, esperado: false },
+  { motivo: 'un texto: activado', gardado: 'false', esperado: true },
+  { motivo: 'un número: activado', gardado: 0, esperado: true },
+  { motivo: 'null: activado', gardado: null, esperado: true },
 ];
 
-// Listas que se poden desactivar
-const LISTAS: ('hagezi' | 'marcas')[] = ['hagezi', 'marcas'];
+// Axustes que se cambian cun interruptor: as listas que se poden desactivar
+// e a análise do contido
+type AxusteConInterruptor = 'hagezi' | 'marcas' | 'contido';
+
+const CON_INTERRUPTOR: AxusteConInterruptor[] = ['hagezi', 'marcas', 'contido'];
 
 // Cada caso: un estado e se nel se pode cambiar algo que protexe menos
 const CASOS_ESTADO: { estado: Estado; esperado: boolean }[] =
@@ -135,11 +139,11 @@ function conPermitidas(permitidas: string[]): Axustes
 }
 
 
-// Axustes por defecto, pero con esa lista desactivada
-function conListaDesactivada(lista: 'hagezi' | 'marcas'): Axustes
+// Axustes por defecto, pero con ese desactivado
+function conDesactivado(axuste: AxusteConInterruptor): Axustes
 {
   const axustes = axustesPorDefecto();
-  axustes[lista] = false;
+  axustes[axuste] = false;
 
   return axustes;
 }
@@ -147,9 +151,9 @@ function conListaDesactivada(lista: 'hagezi' | 'marcas'): Axustes
 
 describe('axustesPorDefecto', () =>
 {
-  it('sen webs permitidas e coas listas activadas', () =>
+  it('sen webs permitidas, coas listas e a análise do contido activadas', () =>
   {
-    expect(axustesPorDefecto()).toEqual({ permitidas: [], hagezi: true, marcas: true });
+    expect(axustesPorDefecto()).toEqual({ permitidas: [], hagezi: true, marcas: true, contido: true });
   });
 
   it('cada chamada dá unha lista nova', () =>
@@ -178,17 +182,17 @@ describe('comprobarAxustes, coas webs permitidas', () =>
 });
 
 
-describe('comprobarAxustes, coas listas', () =>
+describe('comprobarAxustes, cos axustes con interruptor', () =>
 {
-  for (const lista of LISTAS)
+  for (const axuste of CON_INTERRUPTOR)
   {
-    for (const caso of CASOS_COMPROBAR_LISTA)
+    for (const caso of CASOS_COMPROBAR_ACTIVADO)
     {
-      it(lista + ', ' + caso.motivo, () =>
+      it(axuste + ', ' + caso.motivo, () =>
       {
-        const resultado = comprobarAxustes({ [lista]: caso.gardado });
+        const resultado = comprobarAxustes({ [axuste]: caso.gardado });
 
-        expect(resultado[lista]).toBe(caso.esperado);
+        expect(resultado[axuste]).toBe(caso.esperado);
       });
     }
   }
@@ -209,20 +213,20 @@ describe('protexeMenos, coas webs permitidas', () =>
 });
 
 
-describe('protexeMenos, coas listas', () =>
+describe('protexeMenos, cos axustes con interruptor', () =>
 {
-  for (const lista of LISTAS)
+  for (const axuste of CON_INTERRUPTOR)
   {
-    it('desactivar ' + lista + ', si', () =>
+    it('desactivar ' + axuste + ', si', () =>
     {
-      const resultado = protexeMenos(axustesPorDefecto(), conListaDesactivada(lista));
+      const resultado = protexeMenos(axustesPorDefecto(), conDesactivado(axuste));
 
       expect(resultado).toBe(true);
     });
 
-    it('activar ' + lista + ', non', () =>
+    it('activar ' + axuste + ', non', () =>
     {
-      const resultado = protexeMenos(conListaDesactivada(lista), axustesPorDefecto());
+      const resultado = protexeMenos(conDesactivado(axuste), axustesPorDefecto());
 
       expect(resultado).toBe(false);
     });
@@ -230,7 +234,14 @@ describe('protexeMenos, coas listas', () =>
 
   it('activar unha lista e desactivar a outra, si', () =>
   {
-    const resultado = protexeMenos(conListaDesactivada('hagezi'), conListaDesactivada('marcas'));
+    const resultado = protexeMenos(conDesactivado('hagezi'), conDesactivado('marcas'));
+
+    expect(resultado).toBe(true);
+  });
+
+  it('activar unha lista e desactivar a análise do contido, si', () =>
+  {
+    const resultado = protexeMenos(conDesactivado('hagezi'), conDesactivado('contido'));
 
     expect(resultado).toBe(true);
   });
@@ -258,18 +269,18 @@ describe('podeCambiarAxustes', () =>
       expect(resultado).toBe(true);
     });
 
-    for (const lista of LISTAS)
+    for (const axuste of CON_INTERRUPTOR)
     {
-      it('desactivar ' + lista + ', en ' + caso.estado + ': ' + caso.esperado, () =>
+      it('desactivar ' + axuste + ', en ' + caso.estado + ': ' + caso.esperado, () =>
       {
-        const resultado = podeCambiarAxustes(sen, conListaDesactivada(lista), caso.estado);
+        const resultado = podeCambiarAxustes(sen, conDesactivado(axuste), caso.estado);
 
         expect(resultado).toBe(caso.esperado);
       });
 
-      it('activar ' + lista + ', en ' + caso.estado + ': true', () =>
+      it('activar ' + axuste + ', en ' + caso.estado + ': true', () =>
       {
-        const resultado = podeCambiarAxustes(conListaDesactivada(lista), sen, caso.estado);
+        const resultado = podeCambiarAxustes(conDesactivado(axuste), sen, caso.estado);
 
         expect(resultado).toBe(true);
       });
