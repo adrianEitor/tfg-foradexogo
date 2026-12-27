@@ -13,32 +13,43 @@
 // débiles valen o mesmo ca unha: falar moito de xogo non é ofrecer xogo.
 //
 // A páxina bloquéase se o tema e a funcionalidade teñen algún punto e
-// entre os dous chegan ao límite. Ningunha sinal bloquea soa.
+// entre os dous chegan ao límite. Ningunha sinal bloquea soa. O límite
+// depende do nivel de detección, que se escolle na páxina de opcións.
 //
-// Decisión co límite actual (3):
+// Suma do tema e da funcionalidade («non»: nunca se bloquea):
 //
-//                |          Funcionalidade
-//      Tema      |  0   |  1 (débil)   |  2 (forte)
-//   -------------+------+--------------+-------------
-//   0            | non  | non          | non
-//   1 (débil)    | non  | non (suma 2) | si (suma 3)
-//   2 (forte)    | non  | si (suma 3)  | si (suma 4)
+//                |       Funcionalidade
+//      Tema      |  0   |  1 (débil)  |  2 (forte)
+//   -------------+------+-------------+------------
+//   0            | non  | non         | non
+//   1 (débil)    | non  | 2           | 3
+//   2 (forte)    | non  | 3           | 4
 //
-// En resumo: bloquéase se unha parte é forte e a outra polo menos
-// débil. Sen tema ou sen funcionalidade nunca se bloquea, e débil +
-// débil non chega. Nunha noticia ou na páxina dun medio, a
-// funcionalidade baixa un punto antes de decidir.
+// Que se bloquea en cada nivel:
+//   baixo (límite 4) → só forte + forte
+//   medio (límite 3) → tamén forte + débil
+//   alto  (límite 2) → tamén débil + débil
+//
+// Nunha noticia ou na páxina dun medio, a funcionalidade baixa un punto
+// antes de decidir. A suma queda como moito en 3: no nivel baixo, estas
+// páxinas nunca se bloquean.
 
 
 // Puntos de cada nivel
 const PUNTOS_FORTE = 2;
 const PUNTOS_DEBIL = 1;
 
-// Puntos que teñen que sumar o tema e a funcionalidade para bloquear.
-// Con 3 abonda con que un sexa forte e o outro débil. Cambialo cambia a
-// agresividade: con 2 bloquearía débil + débil; con 4, só forte + forte.
-// Expórtase para mostralo na consola en modo desenvolvemento.
-export const LIMITE = 3;
+// Nivel de detección: canto máis alto, máis páxinas se bloquean
+export type NivelDeteccion = 'baixo' | 'medio' | 'alto';
+
+// Puntos que teñen que sumar o tema e a funcionalidade para bloquear, en
+// cada nivel. Van ao revés ca o nivel: con menos puntos bloquéase máis.
+const LIMITES: Record<NivelDeteccion, number> =
+{
+  baixo: 4,
+  medio: 3,
+  alto: 2,
+};
 
 // Cotas nas que se fai clic que fan falta para que conten. Menos poden
 // ser outros números normais: a velocidade dun reprodutor de vídeo («1.25») ou
@@ -79,6 +90,15 @@ export interface Puntuacion
 
 
 /**
+ * Devolve os puntos que fan falta para bloquear nun nivel de detección
+ */
+export function limiteDoNivel(nivel: NivelDeteccion): number
+{
+  return LIMITES[nivel];
+}
+
+
+/**
  * Devolve os puntos dunha parte (tema ou funcionalidade) segundo a
  * sinal máis forte atopada: 2 se hai algunha forte, 1 se só hai
  * débiles e 0 se non hai ningunha. Non importa cantas haxa.
@@ -102,8 +122,11 @@ function puntosDasSinais(algunhaForte: boolean, algunhaDebil: boolean): number
 
 /**
  * Puntúa a páxina e decide se se bloquea
+ *
+ * @param sinais - sinais atopadas na páxina
+ * @param limite - puntos que fan falta para bloquear (limiteDoNivel)
  */
-export function puntuar(sinais: Sinais): Puntuacion
+export function puntuar(sinais: Sinais, limite: number): Puntuacion
 {
   // 1. Tema: o vocabulario e o nome da web
   const temaForte = sinais.vocabularioForte.length > 0 || sinais.dominioEspello;
@@ -130,7 +153,7 @@ export function puntuar(sinais: Sinais): Puntuacion
   // 4. Decidir: os dous con algún punto e a suma no límite
   const ambosConPuntos = tema > 0 && funcionalidade > 0;
   const suma = tema + funcionalidade;
-  const bloquear = ambosConPuntos && suma >= LIMITE;
+  const bloquear = ambosConPuntos && suma >= limite;
 
   return {
     tema: tema,

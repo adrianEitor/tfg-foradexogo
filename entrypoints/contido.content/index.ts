@@ -7,9 +7,10 @@
 //
 // Cada análise mira a URL e le o texto, os botóns, as cotas, os nomes
 // internos e os datos para buscadores, busca neles as expresións das
-// listas e puntúa a páxina. Se a puntuación chega ao límite, a páxina
-// substitúese pola de bloqueo. En modo desenvolvemento, ademais,
-// móstrase na consola o resultado de cada análise.
+// listas e puntúa a páxina. Se a puntuación chega ao límite do nivel de
+// detección escollido, a páxina substitúese pola de bloqueo. En modo
+// desenvolvemento, ademais, móstrase na consola o resultado de cada
+// análise.
 //
 // Mentres chega a primeira análise que le algún carácter, a páxina vai
 // cuberta cun overlay (overlay.ts): se non parece de xogo (sen tema),
@@ -20,8 +21,8 @@
 // a web está permitida (control de acceso), quítase o overlay e non se
 // analiza a páxina. Só se mira ao cargala: unha pausa que empeza coa
 // páxina aberta cóntase na seguinte carga. Ao rematar a pausa, ao activar
-// a análise ou ao quitar unha web das permitidas, o service worker recarga
-// as pestanas.
+// a análise, ao aumentar o nivel ou ao quitar unha web das permitidas, o
+// service worker recarga as pestanas.
 //
 // Orde do ficheiro: cada función defínese antes de usala.
 
@@ -43,7 +44,7 @@ import {                                                                  // sin
   eDominioEspello,
 } from '@/analise/url';
 import { eNoticia } from '@/analise/noticia';                            // páxinas que se declaran noticia
-import { puntuar, LIMITE } from '@/analise/puntuacion';                  // decisión final
+import { puntuar, limiteDoNivel } from '@/analise/puntuacion';           // decisión final
 import type { Puntuacion } from '@/analise/puntuacion';                  // resultado dunha análise
 import {                                                                  // overlay mentres se analiza
   TEMPO_OVERLAY_MS,
@@ -63,6 +64,7 @@ import {                                                                  // lec
 } from './extraccion';
 import { lerDatos } from '@/control_acceso/datos';                       // pausa e axustes do bloqueo
 import type { Datos } from '@/control_acceso/datos';                     // datos xa comprobados
+import { axustesPorDefecto } from '@/control_acceso/axustes';            // nivel de detección por defecto
 import { calcularEstado } from '@/control_acceso/estado';                // estado da protección
 import { estaPermitido } from '@/control_acceso/dominios';               // se a web está permitida
 
@@ -113,6 +115,11 @@ let observando = false;
 let freno: number | null = null;
 let tope: number | null = null;
 let finOverlay: number | null = null;
+
+// Puntos que fan falta para bloquear a páxina. Empeza co límite do nivel
+// por defecto, por se non se poden ler os axustes; haiQueAnalizar() pon o
+// do nivel escollido.
+let limite = limiteDoNivel(axustesPorDefecto().nivelDeteccion);
 
 // Se a páxina xa se está a bloquear. Desde ese momento non se volve
 // controlar nin se quita o overlay, porque a páxina vai ser substituída
@@ -219,7 +226,7 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): Resultado
     nomesInternos: nomesInternos,
     cotasConClic: cotas.conClic,
     noticia: noticia,
-  });
+  }, limite);
 
   const duracion = performance.now() - inicio;
 
@@ -242,7 +249,7 @@ function analizar(pasada: number, compartimentos: ShadowRoot[]): Resultado
     // console.group abre un grupo que se pode pregar; console.groupEnd péchao.
     // Os grupos poden ir uns dentro doutros.
     console.group(`[ForaDeXogo] ${location.hostname} - pasada ${pasada}`);
-    console.log(`Decisión: ${decision} (tema ${puntuacion.tema} + funcionalidade ${puntuacion.funcionalidade} = ${suma}, límite ${LIMITE})`);
+    console.log(`Decisión: ${decision} (tema ${puntuacion.tema} + funcionalidade ${puntuacion.funcionalidade} = ${suma}, límite ${limite})`);
 
     // Tema: se a web trata de xogo
     console.group(`Tema: ${puntuacion.tema}`);
@@ -671,10 +678,11 @@ function empezar(): void
  * Mira se hai que analizar a páxina: non se analiza en pausa, coa análise
  * do contido desactivada nin se a web está permitida. Neses casos quita o
  * overlay xa, sen esperar a que remate o HTML, para que a páxina se vexa
- * canto antes.
+ * canto antes. Se hai que analizala, deixa posto o límite do nivel de
+ * detección escollido.
  *
- * Se non se pode ler o almacenamento, analízase: a protección séguese
- * aplicando.
+ * Se non se pode ler o almacenamento, analízase co nivel por defecto: a
+ * protección séguese aplicando.
  */
 async function haiQueAnalizar(): Promise<boolean>
 {
@@ -712,6 +720,9 @@ async function haiQueAnalizar(): Promise<boolean>
     quitarOverlay('web permitida');
     return false;
   }
+
+  // Analízase: co límite do nivel escollido
+  limite = limiteDoNivel(datos.axustes.nivelDeteccion);
 
   return true;
 }

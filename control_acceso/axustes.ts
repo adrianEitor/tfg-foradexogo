@@ -9,13 +9,16 @@
 
 import { limparDominio, estaPermitido } from '@/control_acceso/dominios';   // dominios das webs permitidas
 import type { Estado } from '@/control_acceso/estado';                      // estado da protección
+import { limiteDoNivel } from '@/analise/puntuacion';                       // puntos para bloquear en cada nivel
+import type { NivelDeteccion } from '@/analise/puntuacion';
 
 
 // Axustes que se poden cambiar:
-//   permitidas → dominios das webs que non se bloquean
-//   hagezi     → se a lista HaGeZi está activada
-//   marcas     → se a lista das marcas está activada
-//   contido    → se a análise do contido está activada
+//   permitidas     → dominios das webs que non se bloquean
+//   hagezi         → se a lista HaGeZi está activada
+//   marcas         → se a lista das marcas está activada
+//   contido        → se a análise do contido está activada
+//   nivelDeteccion → canto bloquea a análise do contido
 // A lista da DGOJ non está aquí porque non se pode desactivar.
 export interface Axustes
 {
@@ -23,7 +26,11 @@ export interface Axustes
   hagezi: boolean;
   marcas: boolean;
   contido: boolean;
+  nivelDeteccion: NivelDeteccion;
 }
+
+// Nivel de detección que hai ao instalar a extensión
+const NIVEL_POR_DEFECTO: NivelDeteccion = 'medio';
 
 
 /**
@@ -39,6 +46,7 @@ export function axustesPorDefecto(): Axustes
     hagezi: true,
     marcas: true,
     contido: true,
+    nivelDeteccion: NIVEL_POR_DEFECTO,
   };
 }
 
@@ -92,6 +100,23 @@ function quedaActivado(valor: unknown): boolean
 
 
 /**
+ * Comproba un nivel de detección, lido do almacenamento ou dun control da
+ * páxina de opcións. Se falta ou é raro, queda o nivel por defecto.
+ *
+ * @param valor - o que se leu (undefined se nunca se gardou)
+ */
+export function comprobarNivel(valor: unknown): NivelDeteccion
+{
+  if (valor === 'baixo' || valor === 'medio' || valor === 'alto')
+  {
+    return valor;
+  }
+
+  return NIVEL_POR_DEFECTO;
+}
+
+
+/**
  * Comproba os axustes lidos do almacenamento. O que falta ou é raro queda
  * co valor por defecto.
  *
@@ -115,6 +140,7 @@ export function comprobarAxustes(valor: unknown): Axustes
     hagezi: quedaActivado(gardados.hagezi),
     marcas: quedaActivado(gardados.marcas),
     contido: quedaActivado(gardados.contido),
+    nivelDeteccion: comprobarNivel(gardados.nivelDeteccion),
   };
 }
 
@@ -153,6 +179,15 @@ export function protexeMenos(antes: Axustes, despois: Axustes): boolean
 
   // Análise do contido: se se desactivou
   if (antes.contido && !despois.contido)
+  {
+    return true;
+  }
+
+  // Nivel de detección: se agora fan falta máis puntos para bloquear
+  const limiteAntes = limiteDoNivel(antes.nivelDeteccion);
+  const limiteDespois = limiteDoNivel(despois.nivelDeteccion);
+
+  if (limiteDespois > limiteAntes)
   {
     return true;
   }

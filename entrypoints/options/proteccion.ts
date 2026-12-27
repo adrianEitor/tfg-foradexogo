@@ -7,17 +7,19 @@
 
 import { limparDominio, permitidaQueCobre } from '@/control_acceso/dominios';  // comprobar o que se escribe
 import type { ErroDominio } from '@/control_acceso/dominios';
-import { podeCambiarAxustes } from '@/control_acceso/axustes';  // que cambios se permiten
+import { podeCambiarAxustes, comprobarNivel } from '@/control_acceso/axustes';  // que cambios se permiten
 import type { Axustes } from '@/control_acceso/axustes';
 import { calcularEstado } from '@/control_acceso/estado';       // estado da protección
 import type { Estado } from '@/control_acceso/estado';
 import { lerDatos, gardarAxustes } from '@/control_acceso/datos';  // datos gardados
 import type { Datos } from '@/control_acceso/datos';
+import type { NivelDeteccion } from '@/analise/puntuacion';     // baixo, medio ou alto
 import
 {
   elemento,
   campo,
   mostrar,
+  radios,
   mostrarErro,
   ocultarErro,
   desactivar,
@@ -208,6 +210,23 @@ async function activarOuDesactivar(axuste: AxusteConInterruptor, activado: boole
 
 
 /**
+ * Garda o nivel de detección escollido, se se pode cambiar agora
+ */
+async function cambiarNivel(nivel: NivelDeteccion): Promise<void>
+{
+  const datos = await lerDatos();
+
+  const novos: Axustes =
+  {
+    ...datos.axustes,
+    nivelDeteccion: nivel,
+  };
+
+  await cambiarAxustes(datos, novos);
+}
+
+
+/**
  * Pinta un interruptor como di o seu axuste. Desactivalo protexe menos: só
  * se pode en pausa. Activalo pódese sempre.
  *
@@ -271,6 +290,35 @@ function pintarAnaliseContido(axustes: Axustes, enPausa: boolean): void
 
 
 /**
+ * Marca o nivel de detección gardado e desactiva os que non se poden
+ * escoller agora: os máis baixos, se non hai unha pausa en curso
+ */
+function pintarNivel(axustes: Axustes, estado: Estado): void
+{
+  const actual = axustes.nivelDeteccion;
+
+  for (const radio of radios('nivel'))
+  {
+    const nivel = comprobarNivel(radio.value);
+    const novos: Axustes = { ...axustes, nivelDeteccion: nivel };
+
+    radio.checked = nivel === actual;
+    radio.disabled = !podeCambiarAxustes(axustes, novos, estado);
+  }
+
+  // Coa análise desactivada, o nivel non se aplica: desactivar o control
+  // enteiro
+  desactivar('niveis', !axustes.contido);
+
+  // A nota só se ve se agora se pode aumentar o nivel e iso recarga as
+  // pestanas. En pausa non se recarga nada ata que remata.
+  const podeAumentar = axustes.contido && actual !== 'alto';
+
+  mostrar('nivel-recarga', podeAumentar && estado !== 'enPausa');
+}
+
+
+/**
  * Pinta os axustes do bloqueo. Chámaa main.ts cada vez que pinta a
  * páxina, cos datos que acaba de ler.
  *
@@ -325,8 +373,9 @@ export function pintarProteccion(axustes: Axustes, estado: Estado): void
   // 5. Listas
   pintarListas(axustes, enPausa);
 
-  // 6. Análise do contido
+  // 6. Análise do contido e o seu nivel
   pintarAnaliseContido(axustes, enPausa);
+  pintarNivel(axustes, estado);
 }
 
 
@@ -356,7 +405,30 @@ function conectarInterruptor(id: string, axuste: AxusteConInterruptor): void
 
 
 /**
- * Conecta o formulario das webs permitidas e os interruptores
+ * Conecta as opcións do nivel de detección
+ */
+function conectarNiveis(): void
+{
+  for (const radio of radios('nivel'))
+  {
+    // O aviso só chega á opción que se acaba de marcar
+    radio.addEventListener('change', async () =>
+    {
+      const nivel = comprobarNivel(radio.value);
+
+      await unhaCadaVez(() => cambiarNivel(nivel));
+
+      // Coma nos interruptores: se o cambio non se gardou, isto volve
+      // marcar o nivel que había
+      repintar();
+    });
+  }
+}
+
+
+/**
+ * Conecta o formulario das webs permitidas, os interruptores e o nivel de
+ * detección
  *
  * @param pintarPaxina - función de main.ts que le os datos e pinta a
  *                       páxina enteira
@@ -378,4 +450,5 @@ export function prepararProteccion(pintarPaxina: () => void): void
   }
 
   conectarInterruptor('analise-contido', 'contido');
+  conectarNiveis();
 }

@@ -10,6 +10,7 @@ import
 } from '@/control_acceso/axustes';                   // funcións que se proban
 import type { Axustes } from '@/control_acceso/axustes';
 import type { Estado } from '@/control_acceso/estado';
+import type { NivelDeteccion } from '@/analise/puntuacion';
 
 
 // Cada caso: o que hai gardado, as webs permitidas que se esperan e por que
@@ -123,6 +124,33 @@ type AxusteConInterruptor = 'hagezi' | 'marcas' | 'contido';
 
 const CON_INTERRUPTOR: AxusteConInterruptor[] = ['hagezi', 'marcas', 'contido'];
 
+// Cada caso: o que hai gardado no nivel de detección, o nivel que se espera
+// e por que
+const CASOS_COMPROBAR_NIVEL =
+[
+  { motivo: 'nunca se gardou: medio', gardado: undefined, esperado: 'medio' },
+  { motivo: 'baixo', gardado: 'baixo', esperado: 'baixo' },
+  { motivo: 'medio', gardado: 'medio', esperado: 'medio' },
+  { motivo: 'alto', gardado: 'alto', esperado: 'alto' },
+  { motivo: 'outro texto: medio', gardado: 'Baixo', esperado: 'medio' },
+  { motivo: 'un número: medio', gardado: 4, esperado: 'medio' },
+  { motivo: 'null: medio', gardado: null, esperado: 'medio' },
+];
+
+// Cada caso: o nivel de detección antes e despois e se protexe menos
+const CASOS_NIVEL: { antes: NivelDeteccion; despois: NivelDeteccion; esperado: boolean }[] =
+[
+  { antes: 'baixo', despois: 'baixo', esperado: false },
+  { antes: 'baixo', despois: 'medio', esperado: false },
+  { antes: 'baixo', despois: 'alto', esperado: false },
+  { antes: 'medio', despois: 'baixo', esperado: true },
+  { antes: 'medio', despois: 'medio', esperado: false },
+  { antes: 'medio', despois: 'alto', esperado: false },
+  { antes: 'alto', despois: 'baixo', esperado: true },
+  { antes: 'alto', despois: 'medio', esperado: true },
+  { antes: 'alto', despois: 'alto', esperado: false },
+];
+
 // Cada caso: un estado e se nel se pode cambiar algo que protexe menos
 const CASOS_ESTADO: { estado: Estado; esperado: boolean }[] =
 [
@@ -149,11 +177,27 @@ function conDesactivado(axuste: AxusteConInterruptor): Axustes
 }
 
 
+// Axustes por defecto, pero con ese nivel de detección
+function conNivel(nivel: NivelDeteccion): Axustes
+{
+  return { ...axustesPorDefecto(), nivelDeteccion: nivel };
+}
+
+
 describe('axustesPorDefecto', () =>
 {
-  it('sen webs permitidas, coas listas e a análise do contido activadas', () =>
+  it('sen webs permitidas, coas listas e a análise do contido activadas e o nivel medio', () =>
   {
-    expect(axustesPorDefecto()).toEqual({ permitidas: [], hagezi: true, marcas: true, contido: true });
+    const esperados =
+    {
+      permitidas: [],
+      hagezi: true,
+      marcas: true,
+      contido: true,
+      nivelDeteccion: 'medio',
+    };
+
+    expect(axustesPorDefecto()).toEqual(esperados);
   });
 
   it('cada chamada dá unha lista nova', () =>
@@ -195,6 +239,20 @@ describe('comprobarAxustes, cos axustes con interruptor', () =>
         expect(resultado[axuste]).toBe(caso.esperado);
       });
     }
+  }
+});
+
+
+describe('comprobarAxustes, co nivel de detección', () =>
+{
+  for (const caso of CASOS_COMPROBAR_NIVEL)
+  {
+    it(caso.motivo, () =>
+    {
+      const resultado = comprobarAxustes({ nivelDeteccion: caso.gardado });
+
+      expect(resultado.nivelDeteccion).toBe(caso.esperado);
+    });
   }
 });
 
@@ -248,6 +306,27 @@ describe('protexeMenos, cos axustes con interruptor', () =>
 });
 
 
+describe('protexeMenos, co nivel de detección', () =>
+{
+  for (const caso of CASOS_NIVEL)
+  {
+    it('de ' + caso.antes + ' a ' + caso.despois + ': ' + caso.esperado, () =>
+    {
+      const resultado = protexeMenos(conNivel(caso.antes), conNivel(caso.despois));
+
+      expect(resultado).toBe(caso.esperado);
+    });
+  }
+
+  it('aumentar o nivel e desactivar unha lista, si', () =>
+  {
+    const resultado = protexeMenos(axustesPorDefecto(), { ...conNivel('alto'), marcas: false });
+
+    expect(resultado).toBe(true);
+  });
+});
+
+
 describe('podeCambiarAxustes', () =>
 {
   const sen = axustesPorDefecto();
@@ -265,6 +344,20 @@ describe('podeCambiarAxustes', () =>
     it('quitar unha web, en ' + caso.estado + ': true', () =>
     {
       const resultado = podeCambiarAxustes(con, sen, caso.estado);
+
+      expect(resultado).toBe(true);
+    });
+
+    it('reducir o nivel de detección, en ' + caso.estado + ': ' + caso.esperado, () =>
+    {
+      const resultado = podeCambiarAxustes(sen, conNivel('baixo'), caso.estado);
+
+      expect(resultado).toBe(caso.esperado);
+    });
+
+    it('aumentar o nivel de detección, en ' + caso.estado + ': true', () =>
+    {
+      const resultado = podeCambiarAxustes(sen, conNivel('alto'), caso.estado);
 
       expect(resultado).toBe(true);
     });

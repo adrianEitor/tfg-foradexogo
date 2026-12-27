@@ -7,6 +7,7 @@ import
   seActivaAlgunGrupo,
   protexenMaisSenContarListas,
 } from '@/control_acceso/recarga';                      // funcións que se proban
+import { axustesPorDefecto } from '@/control_acceso/axustes';  // axustes sen cambiar nada
 import type { Axustes } from '@/control_acceso/axustes';
 
 
@@ -94,12 +95,14 @@ const CASOS_GRUPOS =
 ];
 
 
-// Axustes de exemplo: todo activado e sen webs permitidas, cunha web
-// permitida, coas listas desactivadas e coa análise do contido desactivada
-const NORMAIS: Axustes = { permitidas: [], hagezi: true, marcas: true, contido: true };
+// Axustes de exemplo: os que hai ao instalar, cunha web permitida, coas
+// listas desactivadas, coa análise do contido desactivada e co nivel de
+// detección alto
+const NORMAIS: Axustes = axustesPorDefecto();
 const CON_WEB: Axustes = { ...NORMAIS, permitidas: ['exemplo.com'] };
 const SEN_LISTAS: Axustes = { ...NORMAIS, hagezi: false, marcas: false };
 const SEN_ANALISE: Axustes = { ...NORMAIS, contido: false };
+const NIVEL_ALTO: Axustes = { ...NORMAIS, nivelDeteccion: 'alto' };
 
 // Cada caso: os axustes antes e despois, se protexen máis e por que
 const CASOS_AXUSTES =
@@ -144,6 +147,18 @@ const CASOS_AXUSTES =
     motivo: 'desactivar a análise do contido, non',
     antes: NORMAIS,
     despois: SEN_ANALISE,
+    esperado: false,
+  },
+  {
+    motivo: 'aumentar o nivel de detección, si',
+    antes: NORMAIS,
+    despois: NIVEL_ALTO,
+    esperado: true,
+  },
+  {
+    motivo: 'reducir o nivel de detección, non',
+    antes: NIVEL_ALTO,
+    despois: NORMAIS,
     esperado: false,
   },
   {

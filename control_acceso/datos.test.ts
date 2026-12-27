@@ -22,6 +22,7 @@ import
 } from '@/control_acceso/datos';                             // funcións que se proban
 import { pasoDe } from '@/control_acceso/totp';              // paso dunha hora
 import { axustesPorDefecto } from '@/control_acceso/axustes'; // axustes sen cambiar nada
+import type { Axustes } from '@/control_acceso/axustes';
 
 
 const MINUTO = 60 * 1000;
@@ -278,7 +279,7 @@ describe('gardar e borrar a persoa', () =>
       espera: 2 * MINUTO,
       pausaDesde: AGORA,
       pausaAta: AGORA + MINUTO,
-      axustes: { permitidas: ['exemplo.com'], hagezi: false, marcas: true, contido: false },
+      axustes: { permitidas: ['exemplo.com'], hagezi: false, marcas: true, contido: false, nivelDeteccion: 'alto' },
     };
 
     await fakeBrowser.storage.local.set(outros);
@@ -365,7 +366,14 @@ describe('lerDatos: os axustes', () =>
 
   it('o que garda gardarAxustes lese igual e non toca a espera', async () =>
   {
-    const axustes = { permitidas: ['exemplo.com', 'outra.com'], hagezi: false, marcas: true, contido: false };
+    const axustes: Axustes =
+    {
+      permitidas: ['exemplo.com', 'outra.com'],
+      hagezi: false,
+      marcas: true,
+      contido: false,
+      nivelDeteccion: 'alto',
+    };
 
     await fakeBrowser.storage.local.set({ espera: 2 * MINUTO });
     await gardarAxustes(axustes);

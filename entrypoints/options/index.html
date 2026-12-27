@@ -330,7 +330,9 @@
         </p>
 
         <!-- Análise do contido. O seu interruptor funciona coma os das
-             listas. -->
+             listas. O nivel de detección pódese aumentar sempre, pero só
+             reducir en pausa; coa análise desactivada non se pode
+             cambiar. -->
         <h3 class="cabeceira">Análise do contido</h3>
         <div class="grupo">
           <div class="fila sen-salto">
@@ -343,10 +345,32 @@
             </span>
             <input class="interruptor" id="analise-contido" type="checkbox" role="switch" checked disabled aria-describedby="contido-axuda" />
           </div>
+
+          <div class="fila">
+            <span class="etiqueta-con-axuda">
+              <span aria-hidden="true">Nivel de detección</span>
+              <span class="axuda" id="nivel-axuda">
+                Un nivel máis alto detecta máis webs de xogo, pero tamén pode
+                bloquear por erro webs que non o son.
+              </span>
+            </span>
+            <fieldset class="segmentado" id="niveis" aria-describedby="nivel-axuda">
+              <legend class="oculto">Nivel de detección</legend>
+              <input type="radio" name="nivel" id="nivel-baixo" value="baixo" disabled />
+              <label for="nivel-baixo">Baixo</label>
+              <input type="radio" name="nivel" id="nivel-medio" value="medio" checked disabled />
+              <label for="nivel-medio">Medio</label>
+              <input type="radio" name="nivel" id="nivel-alto" value="alto" disabled />
+              <label for="nivel-alto">Alto</label>
+            </fieldset>
+          </div>
         </div>
         <p class="nota" id="contido-nota" hidden>
           Coa análise desactivada, só se bloquean as webs das listas activadas.
           <span id="contido-recarga" hidden>Ao activala, recárganse todas as pestanas abertas.</span>
+        </p>
+        <p class="nota" id="nivel-recarga" hidden>
+          Ao aumentar o nivel, recárganse todas as pestanas abertas.
         </p>
       </section>
 

@@ -307,6 +307,14 @@ p
   opacity: 0.4;
 }
 
+/* Control enteiro desactivado (o nivel de detección, coa análise do
+   contido desactivada): a opción marcada tamén se atenúa, porque agora
+   non se aplica */
+.segmentado:disabled input:checked + label
+{
+  opacity: 0.4;
+}
+
 .segmentado input:focus-visible + label
 {
   outline: 2px solid var(--texto);
