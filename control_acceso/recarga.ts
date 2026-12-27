@@ -1,9 +1,13 @@
-// Recarga das pestanas ao rematar a pausa. As regras de bloqueo e a
-// análise do contido só empezan a actuar ao cargar unha páxina: o que
-// se abriu durante a pausa segue á vista ata que se recarga.
+// Recarga das pestanas cando a protección aumenta (por exemplo, ao rematar
+// unha pausa). As regras de bloqueo e a análise do contido só empezan a
+// actuar ao cargar unha páxina: o que xa estaba aberto segue á vista ata
+// que se recarga.
 //
-// Estas funcións só deciden que hai que recargar; recargar faino o
+// Estas funcións só deciden cando e que hai que recargar; recargar faino o
 // service worker (background.ts).
+
+import { protexeMenos } from '@/control_acceso/axustes';  // comparar os axustes
+import type { Axustes } from '@/control_acceso/axustes';
 
 
 // Datos dunha pestana que fan falta para decidir se se recarga:
@@ -98,8 +102,8 @@ export function idsParaRecargar(pestanas: Pestana[]): number[]
 
 /**
  * Di se, ao aplicar o estado, se activa algún grupo de regras que antes
- * estaba desactivado: entón acaba de rematar unha pausa (ou reactivouse
- * a protección) e hai que recargar as pestanas.
+ * estaba desactivado: rematou unha pausa ou activouse unha lista, e hai
+ * que recargar as pestanas.
  *
  * Non vale mirar as horas da pausa: ao reactivar bórranse antes.
  *
@@ -117,4 +121,30 @@ export function seActivaAlgunGrupo(activosAntes: string[], activosDespois: strin
   }
 
   return false;
+}
+
+
+/**
+ * Di se os axustes que se acaban de gardar protexen máis ca os que había,
+ * sen contar as listas. Se é así, hai que recargar as pestanas.
+ *
+ * As listas xa as detecta seActivaAlgunGrupo. Se contasen tamén aquí,
+ * activar unha co service worker parado recargaría dúas veces: ao arrancar
+ * e ao recibir o aviso do cambio.
+ *
+ * @param antes - axustes que había
+ * @param despois - axustes que se acaban de gardar
+ */
+export function protexenMaisSenContarListas(antes: Axustes, despois: Axustes): boolean
+{
+  // Os de antes, pero coas listas de agora: así non hai diferenza nelas
+  const antesCoasListasDeAgora: Axustes =
+  {
+    ...antes,
+    hagezi: despois.hagezi,
+    marcas: despois.marcas,
+  };
+
+  // Ao revés: se os de antes protexen menos, os de agora protexen máis
+  return protexeMenos(despois, antesCoasListasDeAgora);
 }

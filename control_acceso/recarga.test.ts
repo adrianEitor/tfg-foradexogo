@@ -1,12 +1,13 @@
-// Probas da recarga das pestanas ao rematar a pausa. Execútanse con:
-// npm test
+// Probas da recarga das pestanas. Execútanse con: npm test
 
 import { describe, expect, it } from 'vitest';          // funcións para escribir probas
 import
 {
   idsParaRecargar,
   seActivaAlgunGrupo,
+  protexenMaisSenContarListas,
 } from '@/control_acceso/recarga';                      // funcións que se proban
+import type { Axustes } from '@/control_acceso/axustes';
 
 
 // Os tres grupos de regras do manifesto
@@ -93,6 +94,48 @@ const CASOS_GRUPOS =
 ];
 
 
+// Axustes de exemplo: todo activado e sen webs permitidas, cunha web
+// permitida, e coas listas desactivadas
+const NORMAIS: Axustes = { permitidas: [], hagezi: true, marcas: true };
+const CON_WEB: Axustes = { permitidas: ['exemplo.com'], hagezi: true, marcas: true };
+const SEN_LISTAS: Axustes = { permitidas: [], hagezi: false, marcas: false };
+
+// Cada caso: os axustes antes e despois, se protexen máis e por que
+const CASOS_AXUSTES =
+[
+  {
+    motivo: 'quitar unha web permitida, si',
+    antes: CON_WEB,
+    despois: NORMAIS,
+    esperado: true,
+  },
+  {
+    motivo: 'permitir unha web, non',
+    antes: NORMAIS,
+    despois: CON_WEB,
+    esperado: false,
+  },
+  {
+    motivo: 'activar as listas, non: detéctao seActivaAlgunGrupo',
+    antes: SEN_LISTAS,
+    despois: NORMAIS,
+    esperado: false,
+  },
+  {
+    motivo: 'desactivar as listas, non',
+    antes: NORMAIS,
+    despois: SEN_LISTAS,
+    esperado: false,
+  },
+  {
+    motivo: 'quitar unha web permitida coas listas desactivadas, si',
+    antes: { ...SEN_LISTAS, permitidas: ['exemplo.com'] },
+    despois: SEN_LISTAS,
+    esperado: true,
+  },
+];
+
+
 describe('idsParaRecargar', () =>
 {
   for (const caso of CASOS_PESTANA)
@@ -129,6 +172,20 @@ describe('seActivaAlgunGrupo', () =>
     it(caso.motivo, () =>
     {
       const resultado = seActivaAlgunGrupo(caso.antes, caso.despois);
+
+      expect(resultado).toBe(caso.esperado);
+    });
+  }
+});
+
+
+describe('protexenMaisSenContarListas', () =>
+{
+  for (const caso of CASOS_AXUSTES)
+  {
+    it(caso.motivo, () =>
+    {
+      const resultado = protexenMaisSenContarListas(caso.antes, caso.despois);
 
       expect(resultado).toBe(caso.esperado);
     });

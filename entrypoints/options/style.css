@@ -11,6 +11,7 @@
   --control: #e8e8ed;
   --control-escollido: #ffffff;
   --verde: #34c759;
+  --apagado: #8e8e93;
   --laranxa: #ff9500;
   --fondo-pausa: #fff6e8;
   --borde-pausa: #ffcf8a;
@@ -121,7 +122,8 @@ p
   color: var(--texto-suave);
 }
 
-.introducion ~ .cabeceira
+/* A primeira cabeceira vai máis preto da explicación ca as demais */
+.introducion + .cabeceira
 {
   margin-top: 20px;
 }
@@ -369,6 +371,79 @@ button:focus-visible
 {
   outline: 2px solid var(--texto);
   outline-offset: 1px;
+}
+
+/* Fila que non se parte: o control queda sempre á dereita, tamén en
+   pantallas estreitas, e o que encolle é o texto */
+.sen-salto
+{
+  flex-wrap: nowrap;
+}
+
+.sen-salto .etiqueta-con-axuda
+{
+  flex: 1;
+  min-width: 0;
+}
+
+/* Texto no sitio do control, cando non hai nada que cambiar */
+.fixo
+{
+  white-space: nowrap;
+}
+
+/* Interruptor: unha caixa de verificación debuxada como unha pista cun
+   círculo. A posición do círculo di o mesmo ca a cor. */
+.interruptor
+{
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 13px;
+  background: var(--apagado);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.interruptor::before
+{
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+
+.interruptor:checked
+{
+  background: var(--verde);
+}
+
+.interruptor:checked::before
+{
+  transform: translateX(18px);
+}
+
+/* Activado que agora non se pode desactivar: máis claro, pero verde,
+   para que se vexa que a lista segue activada */
+.interruptor:disabled
+{
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.interruptor:focus-visible
+{
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
 }
 
 /* Campo para escribir unha web. min-width deixa que encolla nunha

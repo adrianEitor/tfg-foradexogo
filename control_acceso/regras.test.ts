@@ -4,37 +4,88 @@ import { readFileSync } from 'node:fs';              // ler os ficheiros de regr
 import { describe, expect, it } from 'vitest';       // funcións para escribir probas
 import
 {
-  repartirGrupos,
+  decidirGrupos,
   regrasDinamicas,
 } from '@/control_acceso/regras';                    // funcións que se proban
+import type { DecisionGrupos } from '@/control_acceso/regras';
+import { axustesPorDefecto } from '@/control_acceso/axustes';  // axustes sen cambiar nada
+import type { Axustes } from '@/control_acceso/axustes';
+import type { Estado } from '@/control_acceso/estado';
 
 
 // Os tres grupos de regras do manifesto
 const TODOS = ['dgoj', 'hagezi', 'marcas'];
 
 
-describe('repartirGrupos', () =>
+// Cada caso: as listas activadas, o estado, os grupos que deben quedar
+// activos e desactivados, e por que
+const CASOS_GRUPOS: { motivo: string; hagezi: boolean; marcas: boolean; estado: Estado; esperado: DecisionGrupos }[] =
+[
+  {
+    motivo: 'activa, coas dúas listas: todos',
+    hagezi: true,
+    marcas: true,
+    estado: 'activa',
+    esperado: { activar: TODOS, desactivar: [] },
+  },
+  {
+    motivo: 'activa, sen HaGeZi',
+    hagezi: false,
+    marcas: true,
+    estado: 'activa',
+    esperado: { activar: ['dgoj', 'marcas'], desactivar: ['hagezi'] },
+  },
+  {
+    motivo: 'activa, sen marcas',
+    hagezi: true,
+    marcas: false,
+    estado: 'activa',
+    esperado: { activar: ['dgoj', 'hagezi'], desactivar: ['marcas'] },
+  },
+  {
+    motivo: 'activa, sen ningunha das dúas: queda a DGOJ',
+    hagezi: false,
+    marcas: false,
+    estado: 'activa',
+    esperado: { activar: ['dgoj'], desactivar: ['hagezi', 'marcas'] },
+  },
+  {
+    motivo: 'pausa pedida: igual ca activa',
+    hagezi: false,
+    marcas: true,
+    estado: 'pausaPedida',
+    esperado: { activar: ['dgoj', 'marcas'], desactivar: ['hagezi'] },
+  },
+  {
+    motivo: 'en pausa: ningún, aínda que as listas estean activadas',
+    hagezi: true,
+    marcas: true,
+    estado: 'enPausa',
+    esperado: { activar: [], desactivar: TODOS },
+  },
+];
+
+
+// Axustes por defecto, pero con estas webs permitidas
+function conPermitidas(permitidas: string[]): Axustes
 {
-  it('activa: actívanse todos', () =>
+  return { ...axustesPorDefecto(), permitidas: permitidas };
+}
+
+
+describe('decidirGrupos', () =>
+{
+  for (const caso of CASOS_GRUPOS)
   {
-    const reparto = repartirGrupos(TODOS, 'activa');
+    it(caso.motivo, () =>
+    {
+      const axustes = { permitidas: [], hagezi: caso.hagezi, marcas: caso.marcas };
 
-    expect(reparto).toEqual({ activar: TODOS, desactivar: [] });
-  });
+      const decision = decidirGrupos(TODOS, axustes, caso.estado);
 
-  it('pausa pedida: seguen todos activos', () =>
-  {
-    const reparto = repartirGrupos(TODOS, 'pausaPedida');
-
-    expect(reparto).toEqual({ activar: TODOS, desactivar: [] });
-  });
-
-  it('en pausa: desactívanse todos', () =>
-  {
-    const reparto = repartirGrupos(TODOS, 'enPausa');
-
-    expect(reparto).toEqual({ activar: [], desactivar: TODOS });
-  });
+      expect(decision).toEqual(caso.esperado);
+    });
+  }
 });
 
 
@@ -42,7 +93,7 @@ describe('regrasDinamicas', () =>
 {
   it('sen webs permitidas, ningunha regra', () =>
   {
-    const regras = regrasDinamicas({ permitidas: [] });
+    const regras = regrasDinamicas(axustesPorDefecto());
 
     expect(regras).toEqual([]);
   });
@@ -51,7 +102,7 @@ describe('regrasDinamicas', () =>
   {
     const permitidas = ['exemplo.com', 'xogos.outra.com'];
 
-    const regras = regrasDinamicas({ permitidas: permitidas });
+    const regras = regrasDinamicas(conPermitidas(permitidas));
 
     expect(regras).toHaveLength(1);
     expect(regras[0]?.action.type).toBe('allow');
@@ -65,7 +116,7 @@ describe('regrasDinamicas', () =>
   {
     it('a regra das permitidas gaña ás de ' + grupo, () =>
     {
-      const [permitidas] = regrasDinamicas({ permitidas: ['exemplo.com'] });
+      const [permitidas] = regrasDinamicas(conPermitidas(['exemplo.com']));
       const texto = readFileSync('public/rules/' + grupo + '.json', 'utf-8');
       const regrasDaLista = JSON.parse(texto);
 

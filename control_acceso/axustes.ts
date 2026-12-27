@@ -13,9 +13,14 @@ import type { Estado } from '@/control_acceso/estado';                      // e
 
 // Axustes que se poden cambiar:
 //   permitidas → dominios das webs que non se bloquean
+//   hagezi     → se a lista HaGeZi está activada
+//   marcas     → se a lista das marcas está activada
+// A lista da DGOJ non está aquí porque non se pode desactivar.
 export interface Axustes
 {
   permitidas: string[];
+  hagezi: boolean;
+  marcas: boolean;
 }
 
 
@@ -29,6 +34,8 @@ export function axustesPorDefecto(): Axustes
 {
   return {
     permitidas: [],
+    hagezi: true,
+    marcas: true,
   };
 }
 
@@ -69,6 +76,19 @@ function comprobarPermitidas(valor: unknown): string[]
 
 
 /**
+ * Comproba se unha lista está activada, segundo o que se leu do
+ * almacenamento. Só un false a desactiva: se o dato falta ou é raro, a
+ * lista queda activada.
+ *
+ * @param valor - o que había gardado (undefined se nunca se gardou)
+ */
+function comprobarLista(valor: unknown): boolean
+{
+  return valor !== false;
+}
+
+
+/**
  * Comproba os axustes lidos do almacenamento. O que falta ou é raro queda
  * co valor por defecto.
  *
@@ -89,6 +109,8 @@ export function comprobarAxustes(valor: unknown): Axustes
 
   return {
     permitidas: comprobarPermitidas(gardados.permitidas),
+    hagezi: comprobarLista(gardados.hagezi),
+    marcas: comprobarLista(gardados.marcas),
   };
 }
 
@@ -112,6 +134,17 @@ export function protexeMenos(antes: Axustes, despois: Axustes): boolean
     {
       return true;
     }
+  }
+
+  // Listas: abonda con que se desactivase unha
+  if (antes.hagezi && !despois.hagezi)
+  {
+    return true;
+  }
+
+  if (antes.marcas && !despois.marcas)
+  {
+    return true;
   }
 
   return false;

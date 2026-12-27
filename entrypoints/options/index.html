@@ -282,6 +282,51 @@
           bloquearse todas as súas páxinas.
           <span id="permitidas-recarga" hidden>Ao quitar unha web da lista, recárganse todas as pestanas abertas.</span>
         </p>
+
+        <!-- Listas de webs. proteccion.ts pon cada interruptor como di o
+             axuste e, fóra dunha pausa, bloquea os das listas activadas.
+             Aquí van como ao instalar, para que non se vexan apagados
+             mentres se len os datos. A lista da DGOJ non se pode
+             desactivar: non leva interruptor. -->
+        <h3 class="cabeceira">Listas de webs</h3>
+        <div class="grupo">
+          <div class="fila sen-salto">
+            <span class="etiqueta-con-axuda">
+              <span>Operadores de xogo en España</span>
+              <span class="axuda">
+                Empresas con licenza da
+                <span lang="es">Dirección General de Ordenación del Juego</span>.
+              </span>
+            </span>
+            <span class="suave fixo">Sempre activada</span>
+          </div>
+
+          <div class="fila sen-salto">
+            <span class="etiqueta-con-axuda">
+              <label for="lista-hagezi">Outras webs de xogo</label>
+              <span class="axuda" id="hagezi-axuda">
+                Webs internacionais ou sen licenza, recollidas nun repositorio público.
+              </span>
+            </span>
+            <input class="interruptor" id="lista-hagezi" type="checkbox" role="switch" checked disabled aria-describedby="hagezi-axuda" />
+          </div>
+
+          <div class="fila sen-salto">
+            <span class="etiqueta-con-axuda">
+              <label for="lista-marcas">Marcas de xogo coñecidas</label>
+              <span class="axuda" id="marcas-axuda">
+                Enderezos web que levan o nome de marcas de xogo que operan
+                en España.
+              </span>
+            </span>
+            <input class="interruptor" id="lista-marcas" type="checkbox" role="switch" checked disabled aria-describedby="marcas-axuda" />
+          </div>
+        </div>
+        <p class="nota" id="listas-nota" hidden>
+          Aínda que desactives unha lista, algunhas das súas webs poden
+          seguir bloqueadas.
+          <span id="listas-recarga" hidden>Ao activar unha lista, recárganse todas as pestanas abertas.</span>
+        </p>
       </section>
 
       <!-- Ventás de incógnito. main.ts mostra unha das dúas filas. -->

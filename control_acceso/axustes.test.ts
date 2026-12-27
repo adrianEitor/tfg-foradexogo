@@ -8,6 +8,7 @@ import
   protexeMenos,
   podeCambiarAxustes,
 } from '@/control_acceso/axustes';                   // funcións que se proban
+import type { Axustes } from '@/control_acceso/axustes';
 import type { Estado } from '@/control_acceso/estado';
 
 
@@ -104,7 +105,21 @@ const CASOS_PROTEXE_MENOS =
   },
 ];
 
-// Cada caso: un estado e se nel se pode engadir unha web
+// Cada caso: o que hai gardado nunha lista, se queda activada e por que
+const CASOS_COMPROBAR_LISTA =
+[
+  { motivo: 'nunca se gardou: activada', gardado: undefined, esperado: true },
+  { motivo: 'true: activada', gardado: true, esperado: true },
+  { motivo: 'false: desactivada', gardado: false, esperado: false },
+  { motivo: 'un texto: activada', gardado: 'false', esperado: true },
+  { motivo: 'un número: activada', gardado: 0, esperado: true },
+  { motivo: 'null: activada', gardado: null, esperado: true },
+];
+
+// Listas que se poden desactivar
+const LISTAS: ('hagezi' | 'marcas')[] = ['hagezi', 'marcas'];
+
+// Cada caso: un estado e se nel se pode cambiar algo que protexe menos
 const CASOS_ESTADO: { estado: Estado; esperado: boolean }[] =
 [
   { estado: 'activa', esperado: false },
@@ -113,8 +128,30 @@ const CASOS_ESTADO: { estado: Estado; esperado: boolean }[] =
 ];
 
 
+// Axustes por defecto, pero con estas webs permitidas
+function conPermitidas(permitidas: string[]): Axustes
+{
+  return { ...axustesPorDefecto(), permitidas: permitidas };
+}
+
+
+// Axustes por defecto, pero con esa lista desactivada
+function conListaDesactivada(lista: 'hagezi' | 'marcas'): Axustes
+{
+  const axustes = axustesPorDefecto();
+  axustes[lista] = false;
+
+  return axustes;
+}
+
+
 describe('axustesPorDefecto', () =>
 {
+  it('sen webs permitidas e coas listas activadas', () =>
+  {
+    expect(axustesPorDefecto()).toEqual({ permitidas: [], hagezi: true, marcas: true });
+  });
+
   it('cada chamada dá unha lista nova', () =>
   {
     const primeiros = axustesPorDefecto();
@@ -127,7 +164,7 @@ describe('axustesPorDefecto', () =>
 });
 
 
-describe('comprobarAxustes', () =>
+describe('comprobarAxustes, coas webs permitidas', () =>
 {
   for (const caso of CASOS_COMPROBAR)
   {
@@ -135,8 +172,25 @@ describe('comprobarAxustes', () =>
     {
       const resultado = comprobarAxustes(caso.gardado);
 
-      expect(resultado).toEqual({ permitidas: caso.esperado });
+      expect(resultado).toEqual(conPermitidas(caso.esperado));
     });
+  }
+});
+
+
+describe('comprobarAxustes, coas listas', () =>
+{
+  for (const lista of LISTAS)
+  {
+    for (const caso of CASOS_COMPROBAR_LISTA)
+    {
+      it(lista + ', ' + caso.motivo, () =>
+      {
+        const resultado = comprobarAxustes({ [lista]: caso.gardado });
+
+        expect(resultado[lista]).toBe(caso.esperado);
+      });
+    }
   }
 });
 
@@ -147,7 +201,7 @@ describe('protexeMenos, coas webs permitidas', () =>
   {
     it(caso.motivo, () =>
     {
-      const resultado = protexeMenos({ permitidas: caso.antes }, { permitidas: caso.despois });
+      const resultado = protexeMenos(conPermitidas(caso.antes), conPermitidas(caso.despois));
 
       expect(resultado).toBe(caso.esperado);
     });
@@ -155,10 +209,38 @@ describe('protexeMenos, coas webs permitidas', () =>
 });
 
 
+describe('protexeMenos, coas listas', () =>
+{
+  for (const lista of LISTAS)
+  {
+    it('desactivar ' + lista + ', si', () =>
+    {
+      const resultado = protexeMenos(axustesPorDefecto(), conListaDesactivada(lista));
+
+      expect(resultado).toBe(true);
+    });
+
+    it('activar ' + lista + ', non', () =>
+    {
+      const resultado = protexeMenos(conListaDesactivada(lista), axustesPorDefecto());
+
+      expect(resultado).toBe(false);
+    });
+  }
+
+  it('activar unha lista e desactivar a outra, si', () =>
+  {
+    const resultado = protexeMenos(conListaDesactivada('hagezi'), conListaDesactivada('marcas'));
+
+    expect(resultado).toBe(true);
+  });
+});
+
+
 describe('podeCambiarAxustes', () =>
 {
-  const sen = { permitidas: [] };
-  const con = { permitidas: ['exemplo.com'] };
+  const sen = axustesPorDefecto();
+  const con = conPermitidas(['exemplo.com']);
 
   for (const caso of CASOS_ESTADO)
   {
@@ -175,5 +257,22 @@ describe('podeCambiarAxustes', () =>
 
       expect(resultado).toBe(true);
     });
+
+    for (const lista of LISTAS)
+    {
+      it('desactivar ' + lista + ', en ' + caso.estado + ': ' + caso.esperado, () =>
+      {
+        const resultado = podeCambiarAxustes(sen, conListaDesactivada(lista), caso.estado);
+
+        expect(resultado).toBe(caso.esperado);
+      });
+
+      it('activar ' + lista + ', en ' + caso.estado + ': true', () =>
+      {
+        const resultado = podeCambiarAxustes(conListaDesactivada(lista), sen, caso.estado);
+
+        expect(resultado).toBe(true);
+      });
+    }
   }
 });

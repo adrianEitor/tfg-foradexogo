@@ -28,8 +28,8 @@ const ID_PERMITIDAS = 1;
 const PRIORIDADE_PERMITIDAS = 10;
 
 
-// Grupos de regras repartidos segundo o que hai que facer con eles
-export interface Reparto
+// Que grupos de regras hai que activar e cales desactivar
+export interface DecisionGrupos
 {
   activar: string[];
   desactivar: string[];
@@ -37,21 +37,55 @@ export interface Reparto
 
 
 /**
- * Reparte os grupos de regras entre os que deben estar activos e os que
- * non: en pausa, ningún; se non, todos. Pedida a pausa, seguen activos ata
- * que acabe a espera.
+ * Di se a lista dun grupo está activada nos axustes. A da DGOJ non se pode
+ * desactivar: conta sempre como activada.
  *
- * @param grupos - todos os grupos do manifesto
- * @param estado - estado da protección
+ * @param grupo - id do grupo no manifesto
+ * @param axustes - axustes do que se bloquea
  */
-export function repartirGrupos(grupos: string[], estado: Estado): Reparto
+function estaActivada(grupo: string, axustes: Axustes): boolean
 {
-  if (estado === 'enPausa')
+  if (grupo === 'hagezi')
   {
-    return { activar: [], desactivar: grupos };
+    return axustes.hagezi;
   }
 
-  return { activar: grupos, desactivar: [] };
+  if (grupo === 'marcas')
+  {
+    return axustes.marcas;
+  }
+
+  return true;
+}
+
+
+/**
+ * Decide que grupos de regras deben estar activos: en pausa, ningún; se
+ * non, os das listas activadas nos axustes. Pedida a pausa, seguen activos
+ * ata que acabe a espera.
+ *
+ * @param grupos - todos os grupos do manifesto
+ * @param axustes - axustes do que se bloquea
+ * @param estado - estado da protección
+ */
+export function decidirGrupos(grupos: string[], axustes: Axustes, estado: Estado): DecisionGrupos
+{
+  const activar: string[] = [];
+  const desactivar: string[] = [];
+
+  for (const grupo of grupos)
+  {
+    if (estado !== 'enPausa' && estaActivada(grupo, axustes))
+    {
+      activar.push(grupo);
+    }
+    else
+    {
+      desactivar.push(grupo);
+    }
+  }
+
+  return { activar: activar, desactivar: desactivar };
 }
 
 

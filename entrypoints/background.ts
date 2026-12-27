@@ -1,5 +1,5 @@
 // Service worker da extensión: o único que cambia as regras de bloqueo,
-// segundo o estado do control de acceso e as webs permitidas.
+// segundo o estado do control de acceso e os axustes do bloqueo.
 //
 // Non garda nada propio: cada vez que algo pode cambiar, le os datos,
 // calcula o estado coa hora actual e aplícao. Faino:
@@ -12,15 +12,21 @@
 //
 // Se a protección aumenta, recarga as pestanas abertas, para que o bloqueo
 // chegue tamén ao que xa estaba aberto. Pasa en dous casos:
-//   - actívanse regras que estaban desactivadas (rematou unha pausa)
+//   - actívanse regras que estaban desactivadas (rematou unha pausa ou
+//     activouse unha lista)
 //   - os axustes novos protexen máis (quitouse unha web permitida)
 
 import type { Browser } from 'wxt/browser';                                 // tipo dun cambio gardado
 import { calcularEstado, proximoCambio } from '@/control_acceso/estado';   // regras do estado
 import { lerDatos, borrarPausa } from '@/control_acceso/datos';             // datos gardados
-import { idsParaRecargar, seActivaAlgunGrupo } from '@/control_acceso/recarga';  // que pestanas recargar e cando
-import { repartirGrupos, regrasDinamicas } from '@/control_acceso/regras';  // que regras debe haber
-import { comprobarAxustes, protexeMenos } from '@/control_acceso/axustes';  // comparar os axustes
+import
+{
+  idsParaRecargar,
+  seActivaAlgunGrupo,
+  protexenMaisSenContarListas,
+} from '@/control_acceso/recarga';                                          // que pestanas recargar e cando
+import { decidirGrupos, regrasDinamicas } from '@/control_acceso/regras';  // que regras debe haber
+import { comprobarAxustes } from '@/control_acceso/axustes';                // comprobar os axustes dun cambio
 import type { Axustes } from '@/control_acceso/axustes';
 
 
@@ -129,9 +135,10 @@ async function recargarPestanas(): Promise<number>
  * bloqueo, alarma do próximo cambio e limpeza das pausas acabadas.
  *
  * @param motivo - que fixo que se executase, para a consola
- * @param protexeMais - se se acaban de gardar uns axustes que protexen máis
+ * @param recargarPolosAxustes - se hai que recargar polos axustes que se acaban de
+ *   gardar
  */
-async function aplicarEstado(motivo: string, protexeMais: boolean): Promise<void>
+async function aplicarEstado(motivo: string, recargarPolosAxustes: boolean): Promise<void>
 {
   // 1. Calcular o estado coa hora actual
   const datos = await lerDatos();
@@ -157,12 +164,12 @@ async function aplicarEstado(motivo: string, protexeMais: boolean): Promise<void
   //    activas, para saber despois se se activou algunha.
   const grupos = gruposDeRegras();
   const activosAntes = await browser.declarativeNetRequest.getEnabledRulesets();
-  const reparto = repartirGrupos(grupos, estado);
+  const decision = decidirGrupos(grupos, datos.axustes, estado);
 
   const cambioListas =
   {
-    enableRulesetIds: reparto.activar,
-    disableRulesetIds: reparto.desactivar,
+    enableRulesetIds: decision.activar,
+    disableRulesetIds: decision.desactivar,
   };
 
   await browser.declarativeNetRequest.updateEnabledRulesets(cambioListas);
@@ -183,9 +190,9 @@ async function aplicarEstado(motivo: string, protexeMais: boolean): Promise<void
   // 6. Se a protección aumentou, recargar as pestanas. Vai despois de
   //    cambiar as regras, para que a recarga xa atope as novas. En pausa
   //    non se recarga: farase cando remate.
-  let recargar = seActivaAlgunGrupo(activosAntes, reparto.activar);
+  let recargar = seActivaAlgunGrupo(activosAntes, decision.activar);
 
-  if (protexeMais && estado !== 'enPausa')
+  if (recargarPolosAxustes && estado !== 'enPausa')
   {
     recargar = true;
   }
@@ -220,15 +227,16 @@ async function aplicarEstado(motivo: string, protexeMais: boolean): Promise<void
  * último cambio.
  *
  * @param motivo - que fixo que se executase, para a consola
- * @param protexeMais - se se acaban de gardar uns axustes que protexen máis
+ * @param recargarPolosAxustes - se hai que recargar polos axustes que se acaban de
+ *   gardar
  */
-function aplicarEnOrde(motivo: string, protexeMais: boolean): void
+function aplicarEnOrde(motivo: string, recargarPolosAxustes: boolean): void
 {
   // then: empeza cando remata a anterior. Vai dentro dunha función
   // para poder pasarlle os parámetros.
   const seguinte = cola.then(() =>
   {
-    return aplicarEstado(motivo, protexeMais);
+    return aplicarEstado(motivo, recargarPolosAxustes);
   });
 
   // catch: se falla, apuntalo e deixar a cola lista para a seguinte
@@ -240,12 +248,12 @@ function aplicarEnOrde(motivo: string, protexeMais: boolean): void
 
 
 /**
- * Di se os axustes que se acaban de gardar protexen máis ca os que había.
+ * Di se hai que recargar as pestanas polos axustes que se acaban de gardar.
  *
  * @param cambio - os axustes de antes e os de agora, ou undefined se o que
  *   se gardou foi outro dato
  */
-function axustesProtexenMais(cambio: Browser.storage.StorageChange | undefined): boolean
+function haiQueRecargarPolosAxustes(cambio: Browser.storage.StorageChange | undefined): boolean
 {
   if (cambio === undefined)
   {
@@ -255,8 +263,7 @@ function axustesProtexenMais(cambio: Browser.storage.StorageChange | undefined):
   const antes = comprobarAxustes(cambio.oldValue);
   const despois = comprobarAxustes(cambio.newValue);
 
-  // Ao revés: se os de antes protexen menos, os de agora protexen máis
-  return protexeMenos(despois, antes);
+  return protexenMaisSenContarListas(antes, despois);
 }
 
 
@@ -302,9 +309,9 @@ export default defineBackground(() =>
   {
     if (zona === 'local')
     {
-      const protexeMais = axustesProtexenMais(cambios.axustes);
+      const recargarPolosAxustes = haiQueRecargarPolosAxustes(cambios.axustes);
 
-      aplicarEnOrde('cambio gardado', protexeMais);
+      aplicarEnOrde('cambio gardado', recargarPolosAxustes);
     }
   });
 });

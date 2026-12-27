@@ -1,4 +1,4 @@
-// Axustes do bloqueo na páxina de opcións: as webs permitidas.
+// Axustes do bloqueo na páxina de opcións: as webs permitidas e as listas.
 //
 // Como no resto da páxina, aquí só se garda (datos.ts): ao cambiar os
 // datos, main.ts volve pintar a páxina enteira e chama a
@@ -32,6 +32,12 @@ const ERROS_DOMINIO: Record<ErroDominio, string> =
 };
 
 const ERRO_PAUSA_REMATADA = 'A pausa rematou: non se gardou.';
+
+// Listas que teñen interruptor. Cada nome é o do seu campo en Axustes e,
+// con «lista-» diante, o id do interruptor.
+type Lista = 'hagezi' | 'marcas';
+
+const LISTAS: Lista[] = ['hagezi', 'marcas'];
 
 // Función de main.ts que le os datos e pinta a páxina enteira
 let repintar: () => void = () => {};
@@ -177,6 +183,56 @@ function crearFilaWeb(dominio: string): HTMLLIElement
 
 
 /**
+ * Garda se unha lista queda activada ou desactivada
+ *
+ * @param lista - lista que se cambia
+ * @param activada - como queda
+ */
+async function cambiarLista(lista: Lista, activada: boolean): Promise<void>
+{
+  const datos = await lerDatos();
+
+  // Copiar os axustes e cambiar só esa lista. Os de datos.axustes non se
+  // tocan: cambiarAxustes() compara os de antes cos novos.
+  const novos: Axustes = { ...datos.axustes };
+  novos[lista] = activada;
+
+  await cambiarAxustes(datos, novos);
+}
+
+
+/**
+ * Pinta os interruptores das listas e a nota de debaixo
+ */
+function pintarListas(axustes: Axustes, enPausa: boolean): void
+{
+  let algunhaDesactivada = false;
+
+  for (const lista of LISTAS)
+  {
+    const activada = axustes[lista];
+    const interruptor = campo('lista-' + lista);
+
+    // Desactivala protexe menos: só en pausa. Activala pódese sempre.
+    interruptor.checked = activada;
+    interruptor.disabled = activada && !enPausa;
+
+    if (!activada)
+    {
+      algunhaDesactivada = true;
+    }
+  }
+
+  // A nota só se ve cando serve: se se pode desactivar unha lista ou xa
+  // hai algunha desactivada
+  mostrar('listas-nota', enPausa || algunhaDesactivada);
+
+  // En pausa, activar unha lista non recarga nada ata que remata
+  mostrar('listas-recarga', algunhaDesactivada && !enPausa);
+}
+
+
+/**
  * Pinta os axustes do bloqueo. Chámaa main.ts cada vez que pinta a
  * páxina, cos datos que acaba de ler.
  *
@@ -227,11 +283,36 @@ export function pintarProteccion(axustes: Axustes, estado: Estado): void
   // 4. Permitir unha web protexe menos: só en pausa
   desactivar('web-nova', !enPausa);
   desactivar('permitir', !enPausa);
+
+  // 5. Listas
+  pintarListas(axustes, enPausa);
 }
 
 
 /**
- * Conecta o formulario das webs permitidas
+ * Conecta o interruptor dunha lista
+ */
+function conectarInterruptor(lista: Lista): void
+{
+  const interruptor = campo('lista-' + lista);
+
+  interruptor.addEventListener('change', async () =>
+  {
+    // Ler o interruptor agora: mentres se garda, a páxina de opcións pode
+    // volver pintarse
+    const activada = interruptor.checked;
+
+    await unhaCadaVez(() => cambiarLista(lista, activada));
+
+    // O navegador xa moveu o interruptor ao premelo. Se o cambio non se
+    // gardou, isto déixao como estaba.
+    repintar();
+  });
+}
+
+
+/**
+ * Conecta o formulario das webs permitidas e os interruptores das listas
  *
  * @param pintarPaxina - función de main.ts que le os datos e pinta a
  *                       páxina enteira
@@ -246,4 +327,9 @@ export function prepararProteccion(pintarPaxina: () => void): void
     evento.preventDefault();
     unhaCadaVez(permitirWeb);
   });
+
+  for (const lista of LISTAS)
+  {
+    conectarInterruptor(lista);
+  }
 }
