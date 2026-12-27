@@ -16,7 +16,7 @@ Bachelor's Thesis (TFG) in Computer Engineering, University of Santiago de Compo
 
 *`casino.example` is a sample page made for this demo.*
 
-## Features (v0.3.0)
+## Features
 
 Two independent detection levels. Blocked pages are replaced by the extension's block page, which shows the reason.
 
@@ -34,10 +34,10 @@ Domain rules also cover subdomains; brand rules catch clones such as `betfair1.e
 
 ### Content level
 
-A content script analyses every http/https page (main frame only) unless the protection is paused: visible text, buttons, betting odds, HTML `class`/`id` names, JSON-LD and the domain.
+When enabled, a content script analyses every http/https page (main frame only): visible text, buttons, betting odds, HTML `class`/`id` names, JSON-LD and the domain.
 
-- Signals score *topic* (the page is about gambling) and *functionality* (it lets you gamble): 2 points if strong, 1 if only weak. A page is blocked when one part is strong and the other at least weak.
-- News and media pages (`NewsArticle`, `NewsMediaOrganization`) lose one point of functionality, so betting ads do not block newspapers.
+- Signals score *topic* (the page is about gambling) and *functionality* (it lets you gamble): 2 points if strong, 1 if only weak. Both are needed, and the detection level sets the total required to block: 4 (low), 3 (medium, default) or 2 (high).
+- News and media pages (`NewsArticle`, `NewsMediaOrganization`) lose one point of functionality, to avoid blocking newspapers for their betting ads.
 - An overlay covers the page during the first analysis. A `MutationObserver` analyses it again when new content arrives or the URL changes without reloading.
 
 ### Access control
@@ -46,15 +46,25 @@ Protection can be paused from the options page, but not on impulse:
 
 <img src="docs/opcions.png" width="480" alt="Options page with a support person added: pausing the protection asks for their code">
 
-- **Waiting time:** a pause (15 minutes or 1 hour) starts only after a wait of 1, 12 or 24 hours, and can be cancelled at any time. The wait can be increased but never reduced.
+- **Waiting time:** a pause (15 minutes or 1 hour) starts only after a wait of 1, 12 or 24 hours, and can be cancelled at any time. The wait can only be reduced during a pause.
 - **Support person (optional):** someone you trust scans a QR code with their phone. From then on, pausing the protection or removing that person requires a 6-digit code (TOTP, RFC 6238) from their phone, and the pause starts immediately. Five wrong codes in a row block new attempts for 5 minutes.
 - When a pause ends, protection comes back by itself and open tabs are reloaded.
 
 It is a barrier against impulses, not a lock: anyone with full control of the browser can still disable or remove the extension. Preventing that is up to the system, not the extension: an administrator policy that force-installs it and a user account without administrator rights.
 
+### Block settings
+
+Changes that reduce the protection can only be made during a pause.
+
+<img src="docs/axustes.png" width="480" alt="Block settings with the protection active: only changes that increase the protection are available">
+
+- **Allowed sites:** never blocked.
+- **Lists:** `hagezi` and `marcas` can be turned off.
+- **Content analysis:** can be turned off or set to a low, medium or high detection level.
+
 ### Privacy
 
-Everything runs in the browser: no data is sent and no browsing history is stored. Only the access control data is saved, in the extension's local storage. Access to all sites (needed to redirect and to read pages) makes Chrome warn that the extension can read and change your data. Websites can detect that the extension is installed through its block page.
+Everything runs in the browser: no data is sent and no browsing history is stored. Only the settings and the access control data are saved, in the extension's local storage. Access to all sites (needed to redirect and to read pages) makes Chrome warn that the extension can read and change your data. Websites can detect that the extension is installed through its block page.
 
 ## Install
 
@@ -92,16 +102,16 @@ Then rebuild with `npm run build`.
 
 ```
 analise/                      content analysis: normalisation, search, odds, news, URL signals and scoring (with tests)
-control_acceso/               access control: pauses, waiting time, TOTP codes and attempt limit (with tests)
-entrypoints/background.ts     service worker: applies pauses to the rules and reloads tabs
+control_acceso/               access control and block settings (with tests)
+entrypoints/background.ts     service worker: updates the active rules and reloads tabs
 entrypoints/contido.content/  content script: page reading, observer and overlay
 entrypoints/bloqueo/          block page
-entrypoints/options/          options page: pauses, waiting time and support person
+entrypoints/options/          options page
 entrypoints/popup/            popup
 data/
   sources/dgoj.txt            domains downloaded from the DGOJ
   sources/hagezi_medium.txt   domains downloaded from HaGeZi
-  allowlist.txt               domains that are never blocked (reviewed false positives)
+  allowlist.txt               domains removed from the lists (reviewed false positives)
   brands.txt                  brands used for the regular expressions
   contido/                    vocabulary, buttons and internal names used by the content analysis
 scripts/                      Python scripts that download the sources and generate the rules
