@@ -1,7 +1,11 @@
-// Funcións de axuda para buscar e cambiar elementos da páxina de
-// opcións. Van nun ficheiro á parte para que as poidan usar main.ts e
-// persoa.ts: se persoa.ts as importase de main.ts, executaría outra vez
-// o arranque da páxina.
+// Funcións de axuda da páxina de opcións: buscar e cambiar os seus
+// elementos e gardar os cambios dun en un. Van nun ficheiro á parte para
+// que as poidan usar main.ts, persoa.ts e proteccion.ts: se as importasen
+// de main.ts, executarían outra vez o arranque da páxina.
+
+
+// Se hai unha acción en curso (ver unhaCadaVez)
+let ocupada = false;
 
 
 /**
@@ -48,6 +52,38 @@ export function mostrar(id: string, visible: boolean): void
 
 
 /**
+ * Mostra unha mensaxe de erro debaixo dun campo
+ *
+ * @param id - id do parágrafo do erro
+ * @param texto - mensaxe
+ */
+export function mostrarErro(id: string, texto: string): void
+{
+  elemento(id).textContent = texto;
+  mostrar(id, true);
+}
+
+
+/**
+ * Oculta e baleira unha mensaxe de erro
+ */
+export function ocultarErro(id: string): void
+{
+  elemento(id).textContent = '';
+  mostrar(id, false);
+}
+
+
+/**
+ * Activa ou desactiva un campo ou un botón
+ */
+export function desactivar(id: string, desactivado: boolean): void
+{
+  elemento(id).toggleAttribute('disabled', desactivado);
+}
+
+
+/**
  * Devolve os radios dun grupo
  */
 export function radios(nome: string): HTMLInputElement[]
@@ -73,4 +109,31 @@ export function escollido(nome: string): number | null
   }
 
   return null;
+}
+
+
+/**
+ * Executa unha acción se non hai outra en curso. Mentres tanto ignóranse
+ * as demais (por exemplo, un dobre clic), para non comprobar un código
+ * nin gardar dúas veces.
+ *
+ * @param accion - o que hai que facer
+ */
+export async function unhaCadaVez(accion: () => Promise<void>): Promise<void>
+{
+  if (ocupada)
+  {
+    return;
+  }
+
+  ocupada = true;
+
+  try
+  {
+    await accion();
+  }
+  finally
+  {
+    ocupada = false;
+  }
 }

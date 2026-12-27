@@ -105,6 +105,27 @@ p
   letter-spacing: 0.03em;
 }
 
+/* Título dun conxunto de grupos: máis grande ca as cabeceiras dos grupos
+   que leva debaixo */
+.titulo
+{
+  margin: 44px 4px 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Explicación debaixo dese título */
+.introducion
+{
+  margin: 0 4px;
+  color: var(--texto-suave);
+}
+
+.introducion ~ .cabeceira
+{
+  margin-top: 20px;
+}
+
 /* Fila: texto á esquerda e control á dereita. En pantallas estreitas,
    o control baixa á liña seguinte. */
 .fila
@@ -120,12 +141,23 @@ p
 
 /* Liña entre filas, sangrada á esquerda: en cada fila que teña algunha
    fila visible antes (~ = calquera irmá anterior, non só a de enriba).
-   Así as filas ocultas non deixan liñas de máis. */
-.fila:not([hidden]) ~ .fila
+   Así as filas ocultas non deixan liñas de máis. A fila que vai despois
+   dunha lista lévaa sempre: antes ten as da lista ou a de «Ningunha». */
+.fila:not([hidden]) ~ .fila,
+.lista ~ .fila
 {
   margin-left: 16px;
   padding-left: 0;
   border-top: 1px solid var(--separador);
+}
+
+/* Lista de filas dentro dun grupo, sen as marxes nin os puntos dunha
+   lista normal */
+.lista
+{
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* Explicación pequena debaixo dun grupo */
@@ -280,7 +312,8 @@ p
 }
 
 /* Botóns. O principal (cores invertidas) só para as accións que
-   protexen; o secundario, para as que relaxan a protección. */
+   protexen; o secundario, para as que relaxan a protección e para o
+   «Quitar» das listas, onde un principal por fila destacaría de máis. */
 button
 {
   min-height: 36px;
@@ -338,6 +371,23 @@ button:focus-visible
   outline-offset: 1px;
 }
 
+/* Campo para escribir unha web. min-width deixa que encolla nunha
+   ventá moi estreita; se non, o recadro cortaría o botón. */
+.web
+{
+  width: 15em;
+  min-width: 0;
+}
+
+/* Dominio dunha web permitida: se é moi longo, pártese en varias liñas
+   para que o botón quede sempre á súa dereita */
+.dominio
+{
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Código de 6 cifras: centrado, coas cifras do mesmo ancho e un pouco
    separadas */
 .codigo
@@ -373,6 +423,7 @@ button:disabled:hover
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 /* Etiqueta cunha explicación pequena debaixo */
@@ -439,6 +490,18 @@ button:disabled:hover
 {
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* Ligazón dentro dun texto: coa cor do texto principal e subliñada */
+a
+{
+  color: var(--texto);
+}
+
+a:focus-visible
+{
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
 }
 
 /* Texto só para lectores de pantalla */

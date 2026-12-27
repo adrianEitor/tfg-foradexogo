@@ -36,6 +36,10 @@
         <section class="grupo estado" id="estado-activa" hidden>
           <h2 class="estado-titulo"><span class="punto"></span>Protección activa</h2>
           <p class="estado-texto">As webs de apostas e de xogo están bloqueadas.</p>
+          <p class="estado-texto" id="excepcions-activa" hidden>
+            Pode haber excepcións polos cambios nos
+            <a href="#axustes-bloqueo">axustes do bloqueo</a>.
+          </p>
 
           <!-- Só se a clave gardada non é válida -->
           <p class="aviso" id="aviso-clave" hidden>
@@ -50,6 +54,10 @@
           <p class="estado-texto">
             Pediches unha pausa. Ata que empece, as webs de apostas e de xogo
             seguen bloqueadas.
+          </p>
+          <p class="estado-texto" id="excepcions-pedida" hidden>
+            Pode haber excepcións polos cambios nos
+            <a href="#axustes-bloqueo">axustes do bloqueo</a>.
           </p>
         </section>
 
@@ -210,7 +218,10 @@
               <button type="button" class="secundario" id="quitar-persoa">Quitar</button>
             </div>
           </div>
-          <p class="nota">As pausas empezan ao momento co código da persoa de apoio.</p>
+          <p class="nota">
+            As pausas empezan ao momento co código da persoa de apoio. Durante
+            unha pausa tamén se poden cambiar os axustes do bloqueo.
+          </p>
         </div>
 
         <!-- Quitar: pide o código da persoa -->
@@ -232,6 +243,45 @@
             <span id="espera-ao-quitar"></span>.
           </p>
         </form>
+      </section>
+
+      <!-- Axustes do bloqueo. proteccion.ts escolle cal das dúas
+           explicacións se ve. -->
+      <section>
+        <h2 class="titulo" id="axustes-bloqueo">Axustes do bloqueo</h2>
+        <p class="introducion" id="cambios-sen-pausa" hidden>
+          Os cambios que reducen a protección só se poden facer durante unha
+          pausa.
+        </p>
+        <p class="introducion" id="cambios-en-pausa" hidden>
+          Durante a pausa pódense cambiar todos os axustes. Os cambios
+          mantéñense cando remate.
+        </p>
+
+        <!-- Webs permitidas. proteccion.ts crea unha fila por cada unha e,
+             fóra dunha pausa, desactiva o formulario. -->
+        <h3 class="cabeceira">Webs permitidas</h3>
+        <div class="grupo">
+          <div class="fila" id="permitidas-ningunha" hidden>
+            <span>Ningunha</span>
+          </div>
+
+          <ul class="lista" id="permitidas"></ul>
+
+          <form class="fila" id="permitir-web">
+            <label for="web-nova">Permitir unha web</label>
+            <span class="accion">
+              <input class="campo web" id="web-nova" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="exemplo.com" disabled />
+              <button type="submit" class="secundario" id="permitir" disabled>Permitir</button>
+            </span>
+            <p class="erro" id="erro-web" role="alert" hidden></p>
+          </form>
+        </div>
+        <p class="nota">
+          Se unha web se bloquea por erro, engádea aquí: deixarán de
+          bloquearse todas as súas páxinas.
+          <span id="permitidas-recarga" hidden>Ao quitar unha web da lista, recárganse todas as pestanas abertas.</span>
+        </p>
       </section>
 
       <!-- Ventás de incógnito. main.ts mostra unha das dúas filas. -->

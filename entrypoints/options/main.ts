@@ -1,5 +1,6 @@
 // Páxina de opcións: mostra o estado da protección e garda os cambios
-// da persona. A sección da persoa de apoio está en persoa.ts.
+// da persona. A sección da persoa de apoio está en persoa.ts, e a dos
+// axustes do bloqueo, en proteccion.ts.
 //
 // A páxina só garda (datos.ts). O service worker aplica os cambios ás
 // regras, e esta páxina vólvese pintar cando o almacenamento avisa de
@@ -13,6 +14,7 @@ import
   calcularPausa,
   podeCambiarEspera,
 } from '@/control_acceso/estado';                    // regras do control de acceso
+import { axustesPorDefecto, protexeMenos } from '@/control_acceso/axustes';  // axustes do bloqueo
 import
 {
   lerDatos,
@@ -33,6 +35,7 @@ import
   escollido,
 } from './elementos';                                // buscar e cambiar elementos da páxina
 import { pintarPersoa, prepararPersoa } from './persoa';  // sección da persoa de apoio
+import { pintarProteccion, prepararProteccion } from './proteccion';  // axustes do bloqueo
 
 
 // Un minuto, en milisegundos
@@ -159,8 +162,8 @@ function pintarDuracion(activa: boolean, podeEscoller: boolean, gardada: number 
 
 /**
  * Le os datos e pinta a páxina enteira: a tarxeta do estado, a pausa, a
- * espera e a persoa de apoio. Programa tamén o repintado para cando o
- * estado cambie só.
+ * espera, a persoa de apoio e os axustes do bloqueo. Programa tamén o
+ * repintado para cando o estado cambie só.
  */
 async function pintar(): Promise<void>
 {
@@ -184,6 +187,13 @@ async function pintar(): Promise<void>
   mostrar('estado-activa', estado === 'activa');
   mostrar('estado-pedida', estado === 'pausaPedida');
   mostrar('estado-pausa', estado === 'enPausa');
+
+  // Aviso se os axustes protexen menos ca os que veñen ao instalar. En
+  // pausa non fai falta: non se bloquea nada.
+  const conExcepcions = protexeMenos(axustesPorDefecto(), datos.axustes);
+
+  mostrar('excepcions-activa', conExcepcions);
+  mostrar('excepcions-pedida', conExcepcions);
 
   // Se hai persoa de apoio, e se a súa clave non é válida: entón o
   // aviso vai na tarxeta e non se pode pausar
@@ -224,7 +234,10 @@ async function pintar(): Promise<void>
   // 4. Persoa de apoio
   pintarPersoa(persoa, estado, datos.espera, agora);
 
-  // 5. Repintar cando o estado cambie só (empeza ou acaba a pausa).
+  // 5. Axustes do bloqueo
+  pintarProteccion(datos.axustes, estado);
+
+  // 6. Repintar cando o estado cambie só (empeza ou acaba a pausa).
   //    O inicio da pausa non escribe nada no almacenamento, así que
   //    ningún aviso de cambio o anunciaría.
   if (temporizador !== null)
@@ -359,6 +372,7 @@ function arrancar(): void
 
   prepararIncognito();
   prepararPersoa(pintar);
+  prepararProteccion(pintar);
 
   // Botóns e controis
   elemento('pedir-pausa').addEventListener('click', pedirPausa);

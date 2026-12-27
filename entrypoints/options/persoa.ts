@@ -36,7 +36,11 @@ import
   elemento,
   campo,
   mostrar,
+  mostrarErro,
+  ocultarErro,
+  desactivar,
   escollido,
+  unhaCadaVez,
 } from './elementos';                                     // buscar e cambiar elementos da páxina
 
 
@@ -75,46 +79,10 @@ let temporizadorBloqueo: number | null = null;
 // Se se está a mostrar a mensaxe do bloqueo, para borrala cando acabe
 let mostrandoBloqueo = false;
 
-// Se se está a comprobar un código: mentres tanto ignóranse os demais
-// envíos, para non comprobar nin gardar dous á vez
-let comprobando = false;
-
 // Último código incorrecto desta pestana, sen espazos. Repetilo seguido
 // (un dobre clic, ou volver premer sen cambialo) non achega nada para
 // adiviñar o bo, así que non conta como outro fallo.
 let ultimoCodigoMal: string | null = null;
-
-
-/**
- * Mostra unha mensaxe de erro debaixo dun campo
- *
- * @param id - id do parágrafo do erro
- * @param texto - mensaxe
- */
-function mostrarErro(id: string, texto: string): void
-{
-  elemento(id).textContent = texto;
-  mostrar(id, true);
-}
-
-
-/**
- * Oculta e baleira unha mensaxe de erro
- */
-function ocultarErro(id: string): void
-{
-  elemento(id).textContent = '';
-  mostrar(id, false);
-}
-
-
-/**
- * Activa ou desactiva un campo ou un botón
- */
-function desactivar(id: string, desactivado: boolean): void
-{
-  elemento(id).toggleAttribute('disabled', desactivado);
-}
 
 
 /**
@@ -494,31 +462,6 @@ async function quitarConCodigo(): Promise<void>
 
   pecharVista();
   await borrarPersoa();
-}
-
-
-/**
- * Executa unha comprobación de código se non hai outra en curso
- *
- * @param accion - a comprobación (pausar, quitar ou confirmar a alta)
- */
-async function unhaCadaVez(accion: () => Promise<void>): Promise<void>
-{
-  if (comprobando)
-  {
-    return;
-  }
-
-  comprobando = true;
-
-  try
-  {
-    await accion();
-  }
-  finally
-  {
-    comprobando = false;
-  }
 }
 
 
