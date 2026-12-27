@@ -16,7 +16,8 @@ const SO_CIFRAS_E_PUNTOS = /^[0-9.]+$/;
 
 
 // Motivos polos que non se acepta o que se escribiu:
-//   senTerminacion → só falta a terminación: «exemplo»
+//   senTerminacion → falta o final do nome (.com, .es...): escribiuse
+//                    «exemplo» e non «exemplo.com»
 //   nonValida      → calquera outro caso
 export type ErroDominio = 'senTerminacion' | 'nonValida';
 

@@ -17,9 +17,11 @@ import
   gardarPausaConCodigo,
   gardarIntentos,
   borrarPersoa,
+  gardarAxustes,
   duracionDoBloqueo,
 } from '@/control_acceso/datos';                             // funcións que se proban
 import { pasoDe } from '@/control_acceso/totp';              // paso dunha hora
+import { axustesPorDefecto } from '@/control_acceso/axustes'; // axustes sen cambiar nada
 
 
 const MINUTO = 60 * 1000;
@@ -269,13 +271,14 @@ describe('gardar e borrar a persoa', () =>
     expect(datos.pausaAta).toBe(AGORA + MINUTO);
   });
 
-  it('borrarPersoa borra a persoa e os intentos sen tocar a espera nin a pausa', async () =>
+  it('borrarPersoa borra a persoa e os intentos sen tocar os demais datos', async () =>
   {
     const outros =
     {
       espera: 2 * MINUTO,
       pausaDesde: AGORA,
       pausaAta: AGORA + MINUTO,
+      axustes: { permitidas: ['exemplo.com'] },
     };
 
     await fakeBrowser.storage.local.set(outros);
@@ -337,4 +340,39 @@ describe('lerDatos: a espera', () =>
       expect(datos.espera).toBe(caso.esperado);
     });
   }
+});
+
+
+// Axustes do que se bloquea. Os datos raros próbanse en axustes.test.ts:
+// aquí só que lerDatos() os comproba.
+describe('lerDatos: os axustes', () =>
+{
+  it('sen nada gardado: os axustes por defecto', async () =>
+  {
+    const datos = await lerDatos();
+
+    expect(datos.axustes).toEqual(axustesPorDefecto());
+  });
+
+  it('un dato raro: os axustes por defecto', async () =>
+  {
+    await fakeBrowser.storage.local.set({ axustes: 'hola' });
+
+    const datos = await lerDatos();
+
+    expect(datos.axustes).toEqual(axustesPorDefecto());
+  });
+
+  it('o que garda gardarAxustes lese igual e non toca a espera', async () =>
+  {
+    const axustes = { permitidas: ['exemplo.com', 'outra.com'] };
+
+    await fakeBrowser.storage.local.set({ espera: 2 * MINUTO });
+    await gardarAxustes(axustes);
+
+    const datos = await lerDatos();
+
+    expect(datos.axustes).toEqual(axustes);
+    expect(datos.espera).toBe(2 * MINUTO);
+  });
 });

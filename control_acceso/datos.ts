@@ -5,6 +5,7 @@
 //   espera        → duración da espera antes dunha pausa, en milisegundos
 //   pausaDesde    → hora á que empeza a pausa pedida (se hai)
 //   pausaAta      → hora á que acaba esa pausa (se hai)
+//   axustes       → o que se bloquea: as webs permitidas (se se cambiou)
 //   clave         → clave TOTP da persoa de apoio (se hai)
 //   ultimoPaso    → último paso TOTP usado (se hai)
 //   fallos        → códigos incorrectos seguidos (se hai)
@@ -19,6 +20,8 @@
 import type { Pausa } from '@/control_acceso/estado';     // horas dunha pausa
 import { eClaveValida } from '@/control_acceso/totp';     // comprobar a clave
 import type { Intentos } from '@/control_acceso/intentos'; // datos do límite de intentos
+import { comprobarAxustes } from '@/control_acceso/axustes'; // comprobar os axustes
+import type { Axustes } from '@/control_acceso/axustes';     // axustes do que se bloquea
 
 
 // Unidades de tempo, en milisegundos
@@ -68,13 +71,13 @@ const PAUSAS_PROBA: Opcion[] =
 const BLOQUEO = 5 * MINUTO;
 const BLOQUEO_PROBA = MINUTO;
 
-// Datos que devolve lerDatos(), despois de comprobar cada valor con
-// comprobarEspera() e comprobarHora()
+// Datos que devolve lerDatos(), xa comprobados
 export interface Datos
 {
   espera: number;
   pausaDesde: number | null;
   pausaAta: number | null;
+  axustes: Axustes;
 }
 
 // Estado da clave gardada:
@@ -298,19 +301,21 @@ function comprobarBloqueo(valor: unknown): number | null
  */
 export async function lerDatos(): Promise<Datos>
 {
-  // Ler os tres datos dunha vez. Os que nunca se gardaron non aparecen
-  // no resultado.
-  const gardados = await browser.storage.local.get(['espera', 'pausaDesde', 'pausaAta']);
+  // Ler os datos dunha vez. Os que nunca se gardaron non aparecen no
+  // resultado.
+  const gardados = await browser.storage.local.get(['espera', 'pausaDesde', 'pausaAta', 'axustes']);
 
   // Comprobar cada valor
   const espera = comprobarEspera(gardados.espera);
   const pausaDesde = comprobarHora(gardados.pausaDesde);
   const pausaAta = comprobarHora(gardados.pausaAta);
+  const axustes = comprobarAxustes(gardados.axustes);
 
   return {
     espera: espera,
     pausaDesde: pausaDesde,
     pausaAta: pausaAta,
+    axustes: axustes,
   };
 }
 
@@ -324,6 +329,18 @@ export async function lerDatos(): Promise<Datos>
 export async function gardarEspera(espera: number): Promise<void>
 {
   await browser.storage.local.set({ espera: espera });
+}
+
+
+/**
+ * Garda os axustes do que se bloquea, todos xuntos. Quen chama ten que
+ * comprobar antes que se poden cambiar (podeCambiarAxustes).
+ *
+ * @param axustes - axustes novos
+ */
+export async function gardarAxustes(axustes: Axustes): Promise<void>
+{
+  await browser.storage.local.set({ axustes: axustes });
 }
 
 
