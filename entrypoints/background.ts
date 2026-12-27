@@ -1,5 +1,5 @@
-// Service worker da extensión: o único que activa e desactiva as regras
-// de bloqueo segundo o estado do control de acceso.
+// Service worker da extensión: o único que cambia as regras de bloqueo,
+// segundo o estado do control de acceso e as webs permitidas.
 //
 // Non garda nada propio: cada vez que algo pode cambiar, le os datos,
 // calcula o estado coa hora actual e aplícao. Faino:
@@ -10,13 +10,18 @@
 //   - cando salta a alarma do próximo cambio (empeza ou acaba a pausa)
 //   - cando a páxina de opcións garda algo
 //
-// Se ao aplicar o estado se activan regras que estaban desactivadas
-// (acaba de rematar unha pausa), recarga as pestanas abertas: así o
-// bloqueo chega tamén ao que se abriu durante a pausa.
+// Se a protección aumenta, recarga as pestanas abertas, para que o bloqueo
+// chegue tamén ao que xa estaba aberto. Pasa en dous casos:
+//   - actívanse regras que estaban desactivadas (rematou unha pausa)
+//   - os axustes novos protexen máis (quitouse unha web permitida)
 
+import type { Browser } from 'wxt/browser';                                 // tipo dun cambio gardado
 import { calcularEstado, proximoCambio } from '@/control_acceso/estado';   // regras do estado
 import { lerDatos, borrarPausa } from '@/control_acceso/datos';             // datos gardados
 import { idsParaRecargar, seActivaAlgunGrupo } from '@/control_acceso/recarga';  // que pestanas recargar e cando
+import { repartirGrupos, regrasDinamicas } from '@/control_acceso/regras';  // que regras debe haber
+import { comprobarAxustes, protexeMenos } from '@/control_acceso/axustes';  // comparar os axustes
+import type { Axustes } from '@/control_acceso/axustes';
 
 
 // Nome da única alarma: a do próximo cambio de estado
@@ -52,8 +57,44 @@ function gruposDeRegras(): string[]
 
 
 /**
+ * Pon as regras dinámicas que debe haber (a das webs permitidas).
+ *
+ * Quita as que hai e pon as novas nunha soa chamada: Chrome fai as dúas
+ * cousas ou ningunha. Se falla, só se apunta: as listas teñen que
+ * aplicarse igual.
+ *
+ * @param axustes - axustes do que se bloquea
+ */
+async function aplicarRegrasDinamicas(axustes: Axustes): Promise<void>
+{
+  try
+  {
+    const actuais = await browser.declarativeNetRequest.getDynamicRules();
+    const idsActuais: number[] = [];
+
+    for (const regra of actuais)
+    {
+      idsActuais.push(regra.id);
+    }
+
+    const cambio =
+    {
+      removeRuleIds: idsActuais,
+      addRules: regrasDinamicas(axustes),
+    };
+
+    await browser.declarativeNetRequest.updateDynamicRules(cambio);
+  }
+  catch (erro)
+  {
+    console.error('[ForaDeXogo] Non se puideron cambiar as webs permitidas:', erro);
+  }
+}
+
+
+/**
  * Recarga as pestanas que teñen unha web aberta, para que as regras e a
- * análise do contido actúen tamén sobre o que se abriu durante a pausa.
+ * análise do contido actúen tamén sobre o que xa estaba aberto.
  *
  * @returns cantas pestanas se recargaron sen erro
  */
@@ -88,8 +129,9 @@ async function recargarPestanas(): Promise<number>
  * bloqueo, alarma do próximo cambio e limpeza das pausas acabadas.
  *
  * @param motivo - que fixo que se executase, para a consola
+ * @param protexeMais - se se acaban de gardar uns axustes que protexen máis
  */
-async function aplicarEstado(motivo: string): Promise<void>
+async function aplicarEstado(motivo: string, protexeMais: boolean): Promise<void>
 {
   // 1. Calcular o estado coa hora actual
   const datos = await lerDatos();
@@ -107,24 +149,25 @@ async function aplicarEstado(motivo: string): Promise<void>
     }
   }
 
-  // 3. Regras de bloqueo: desactivadas só en pausa. Pedida a pausa,
-  //    seguen activas ata que acabe a espera. Antes de cambialas, mirar
-  //    cales estaban activas, para saber despois se se activou algunha.
+  // 3. Webs permitidas. Van antes ca as listas: así, ao rematar unha
+  //    pausa, non se bloquean nin un momento.
+  await aplicarRegrasDinamicas(datos.axustes);
+
+  // 4. Listas de bloqueo. Antes de cambialas, mirar cales estaban
+  //    activas, para saber despois se se activou algunha.
   const grupos = gruposDeRegras();
   const activosAntes = await browser.declarativeNetRequest.getEnabledRulesets();
-  let activosDespois: string[] = [];
+  const reparto = repartirGrupos(grupos, estado);
 
-  if (estado === 'enPausa')
+  const cambioListas =
   {
-    await browser.declarativeNetRequest.updateEnabledRulesets({ disableRulesetIds: grupos });
-  }
-  else
-  {
-    await browser.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: grupos });
-    activosDespois = grupos;
-  }
+    enableRulesetIds: reparto.activar,
+    disableRulesetIds: reparto.desactivar,
+  };
 
-  // 4. Alarma para o próximo cambio. Crear unha alarma co mesmo nome
+  await browser.declarativeNetRequest.updateEnabledRulesets(cambioListas);
+
+  // 5. Alarma para o próximo cambio. Crear unha alarma co mesmo nome
   //    substitúe a anterior; sen cambio previsto, bórrase.
   const cambio = proximoCambio(datos.pausaDesde, datos.pausaAta, agora);
 
@@ -137,17 +180,24 @@ async function aplicarEstado(motivo: string): Promise<void>
     await browser.alarms.create(ALARMA, { when: cambio });
   }
 
-  // 5. Se se activou algunha regra que estaba desactivada, recargar as
-  //    pestanas. Vai despois de activar as regras, para que a recarga
-  //    xa as atope activas.
+  // 6. Se a protección aumentou, recargar as pestanas. Vai despois de
+  //    cambiar as regras, para que a recarga xa atope as novas. En pausa
+  //    non se recarga: farase cando remate.
+  let recargar = seActivaAlgunGrupo(activosAntes, reparto.activar);
+
+  if (protexeMais && estado !== 'enPausa')
+  {
+    recargar = true;
+  }
+
   let recargadas = 0;
 
-  if (seActivaAlgunGrupo(activosAntes, activosDespois))
+  if (recargar)
   {
     recargadas = await recargarPestanas();
   }
 
-  // 6. Só en modo desenvolvemento (npm run build:dev): mostrar o
+  // 7. Só en modo desenvolvemento (npm run build:dev): mostrar o
   //    resultado na consola do service worker
   if (import.meta.env.DEV)
   {
@@ -170,14 +220,15 @@ async function aplicarEstado(motivo: string): Promise<void>
  * último cambio.
  *
  * @param motivo - que fixo que se executase, para a consola
+ * @param protexeMais - se se acaban de gardar uns axustes que protexen máis
  */
-function aplicarEnOrde(motivo: string): void
+function aplicarEnOrde(motivo: string, protexeMais: boolean): void
 {
   // then: empeza cando remata a anterior. Vai dentro dunha función
-  // para poder pasarlle o motivo.
+  // para poder pasarlle os parámetros.
   const seguinte = cola.then(() =>
   {
-    return aplicarEstado(motivo);
+    return aplicarEstado(motivo, protexeMais);
   });
 
   // catch: se falla, apuntalo e deixar a cola lista para a seguinte
@@ -188,6 +239,27 @@ function aplicarEnOrde(motivo: string): void
 }
 
 
+/**
+ * Di se os axustes que se acaban de gardar protexen máis ca os que había.
+ *
+ * @param cambio - os axustes de antes e os de agora, ou undefined se o que
+ *   se gardou foi outro dato
+ */
+function axustesProtexenMais(cambio: Browser.storage.StorageChange | undefined): boolean
+{
+  if (cambio === undefined)
+  {
+    return false;
+  }
+
+  const antes = comprobarAxustes(cambio.oldValue);
+  const despois = comprobarAxustes(cambio.newValue);
+
+  // Ao revés: se os de antes protexen menos, os de agora protexen máis
+  return protexeMenos(despois, antes);
+}
+
+
 // Punto de entrada. Os avisos rexístranse nada máis empezar: Chrome
 // esperta o service worker para cada aviso e só llo entrega se o
 // escoitador xa está rexistrado.
@@ -195,12 +267,12 @@ export default defineBackground(() =>
 {
   // Cada vez que arranca o service worker, polo motivo que sexa: por se
   // unha alarma se perdeu (por exemplo, coa extensión desactivada)
-  aplicarEnOrde('arranque');
+  aplicarEnOrde('arranque', false);
 
   // Ao instalar ou actualizar a extensión
   browser.runtime.onInstalled.addListener((detalles) =>
   {
-    aplicarEnOrde('instalación ou actualización');
+    aplicarEnOrde('instalación ou actualización', false);
 
     // Só na primeira instalación: abrir as opcións, para que a persona
     // vexa que a protección xa está activa e como funciona
@@ -213,7 +285,7 @@ export default defineBackground(() =>
   // Ao abrir o navegador
   browser.runtime.onStartup.addListener(() =>
   {
-    aplicarEnOrde('apertura do navegador');
+    aplicarEnOrde('apertura do navegador', false);
   });
 
   // Cando salta a alarma do próximo cambio
@@ -221,7 +293,7 @@ export default defineBackground(() =>
   {
     if (alarma.name === ALARMA)
     {
-      aplicarEnOrde('alarma');
+      aplicarEnOrde('alarma', false);
     }
   });
 
@@ -230,7 +302,9 @@ export default defineBackground(() =>
   {
     if (zona === 'local')
     {
-      aplicarEnOrde('cambio gardado');
+      const protexeMais = axustesProtexenMais(cambios.axustes);
+
+      aplicarEnOrde('cambio gardado', protexeMais);
     }
   });
 });

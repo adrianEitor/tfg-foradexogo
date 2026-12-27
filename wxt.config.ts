@@ -11,8 +11,10 @@ export default defineConfig(
     description: 'Extensión de navegador para a detección e bloqueo de sitios web de apostas en liña.',
 
     // Permisos necesarios:
-    //   declarativeNetRequest → aplica as regras de bloqueo
-    //   storage               → garda os datos do control de acceso
+    //   declarativeNetRequest → aplica as regras de bloqueo e a das webs
+    //                           que se permiten dinamicamente nas opcións
+    //   storage               → garda os datos do control de acceso e os
+    //                           axustes
     //   alarms                → avisa cando empeza ou acaba unha pausa
     // storage e alarms non engaden ningún aviso ao instalar.
     permissions: ['declarativeNetRequest', 'storage', 'alarms'],

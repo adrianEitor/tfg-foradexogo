@@ -63,8 +63,9 @@ PAXINA_BLOQUEO = "/bloqueo.html"
 # páxina de bloqueo indica sempre a mesma fonte: primeiro a lista
 # oficial da DGOJ. Con prioridades iguais, Chrome non garante cal gaña.
 #
-# Non cambia que se bloquea, só a fonte que se mostra. As futuras
-# excepcións (regras "allow") necesitarán unha prioridade maior ca estas.
+# Non cambia que se bloquea, só a fonte que se mostra. A regra das webs
+# permitidas nas opcións (control_acceso/regras.ts) ten prioridade 10:
+# estas teñen que ser sempre menores.
 # De fonte máis fiable a menos fiable.
 PRIORIDADES = {
     "dgoj": 3,

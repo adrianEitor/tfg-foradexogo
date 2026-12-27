@@ -16,10 +16,11 @@
 // quítase ao momento; se parece, mantense ata o tempo máximo, por se
 // chega o que falta para bloqueala.
 //
-// Se a protección está en pausa (control de acceso), quítase o overlay
-// e non se analiza a páxina. Só se mira ao cargala: unha pausa que
-// empeza coa páxina aberta cóntase na seguinte carga, e ao rematar a
-// pausa o service worker recarga as pestanas.
+// Se a protección está en pausa ou a web está permitida (control de
+// acceso), quítase o overlay e non se analiza a páxina. Só se mira ao
+// cargala: unha pausa que empeza coa páxina aberta cóntase na seguinte
+// carga. Ao rematar a pausa, ou ao quitar unha web das permitidas, o
+// service worker recarga as pestanas.
 //
 // Orde do ficheiro: cada función defínese antes de usala.
 
@@ -59,9 +60,10 @@ import {                                                                  // lec
   extraerNomes,
   extraerDatosBuscadores,
 } from './extraccion';
-import { lerDatos } from '@/control_acceso/datos';                       // horas da pausa
+import { lerDatos } from '@/control_acceso/datos';                       // pausa e webs permitidas
 import type { Datos } from '@/control_acceso/datos';                     // datos xa comprobados
 import { calcularEstado } from '@/control_acceso/estado';                // estado da protección
+import { estaPermitido } from '@/control_acceso/dominios';               // se a web está permitida
 
 
 // Freno: a páxina ten que levar este tempo sen cambios para volver
@@ -665,16 +667,16 @@ function empezar(): void
 
 
 /**
- * Mira se a protección está en pausa. Se o está, quita o overlay xa,
- * sen esperar a que remate o HTML, para que a páxina se vexa canto
- * antes.
+ * Mira se hai que analizar a páxina: non se analiza en pausa nin se a web
+ * está permitida. Nese caso quita o overlay xa, sen esperar a que remate
+ * o HTML, para que a páxina se vexa canto antes.
  *
- * Se non se pode ler o almacenamento, considérase que non hai pausa: a
- * protección séguese aplicando.
+ * Se non se pode ler o almacenamento, analízase: a protección séguese
+ * aplicando.
  */
-async function comprobarPausa(): Promise<boolean>
+async function haiQueAnalizar(): Promise<boolean>
 {
-  // Ler as horas da pausa. É o único paso que pode fallar.
+  // Ler a pausa e os axustes. É o único paso que pode fallar.
   let datos: Datos;
 
   try
@@ -684,19 +686,24 @@ async function comprobarPausa(): Promise<boolean>
   catch (erro)
   {
     console.error('[ForaDeXogo] Non se puido ler o estado da protección:', erro);
-    return false;
+    return true;
   }
 
   // Calcular o estado coa hora actual. Unha pausa pedida aínda non
   // conta: a protección segue activa ata que acabe a espera.
   const estado = calcularEstado(datos.pausaDesde, datos.pausaAta, Date.now());
 
-  if (estado !== 'enPausa')
+  if (estado === 'enPausa')
   {
+    quitarOverlay('protección en pausa');
     return false;
   }
 
-  quitarOverlay('protección en pausa');
+  if (estaPermitido(location.hostname, datos.axustes.permitidas))
+  {
+    quitarOverlay('web permitida');
+    return false;
+  }
 
   return true;
 }
@@ -761,24 +768,22 @@ export default defineContentScript(
       quitarOverlay('extensión actualizada');
     });
 
-    // Preguntar xa se a protección está en pausa, sen esperar a
-    // resposta: chega en poucos milisegundos, mentres o navegador segue
-    // lendo o HTML
-    const enPausa = comprobarPausa();
+    // Preguntar xa se hai que analizar a páxina, sen esperar a resposta:
+    // chega en poucos milisegundos, mentres o navegador segue lendo o
+    // HTML
+    const decision = haiQueAnalizar();
 
     // Empezar a analizar cando remate o HTML: antes, a páxina está a
     // medio ler. O aviso rexístrase xa, para non perdelo; dentro
-    // espérase á resposta da pausa, que case sempre xa chegou.
+    // espérase á decisión, que case sempre xa chegou.
     ctx.addEventListener(document, 'DOMContentLoaded', async () =>
     {
-      const pausa = await enPausa;
+      const analizarPaxina = await decision;
 
-      if (pausa)
+      if (analizarPaxina)
       {
-        return;
+        empezar();
       }
-
-      empezar();
     });
   },
 });
