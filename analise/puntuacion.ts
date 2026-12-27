@@ -35,7 +35,7 @@
 // páxinas nunca se bloquean.
 
 
-// Puntos de cada nivel
+// Puntos dunha sinal forte e dunha débil
 const PUNTOS_FORTE = 2;
 const PUNTOS_DEBIL = 1;
 
