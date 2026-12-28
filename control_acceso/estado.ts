@@ -6,9 +6,9 @@
 
 
 // Estados da protección:
-//   activa       → as regras de bloqueo e a análise do contido funcionan
+//   activa       → bloquéase segundo os axustes (axustes.ts)
 //   pausaPedida  → pediuse unha pausa e está programada: empezará cando
-//                  acabe a espera
+//                  acabe a espera. Mentres, séguese bloqueando.
 //   enPausa      → a pausa empezou: non se bloquea nada ata que acabe
 export type Estado = 'activa' | 'pausaPedida' | 'enPausa';
 
@@ -73,8 +73,9 @@ export function calcularEstado(pausaDesde: number | null, pausaAta: number | nul
 
 
 /**
- * Di a que hora cambiará o estado por si só, para programar unha alarma:
- * o inicio da pausa se está pedida, ou o final se está en pausa.
+ * Di a que hora será o próximo cambio de estado: o inicio da pausa se
+ * está pedida, ou o final se está en pausa. Úsase para programar a alarma
+ * e para volver pintar o popup e a páxina de opcións.
  * Se a protección está activa, non hai ningún cambio previsto (null).
  *
  * @param pausaDesde - hora á que empeza a pausa, ou null se non hai

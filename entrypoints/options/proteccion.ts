@@ -202,6 +202,9 @@ async function activarOuDesactivar(axuste: AxusteConInterruptor, activado: boole
 
   // Copiar os axustes e cambiar só ese. Os de datos.axustes non se
   // tocan: cambiarAxustes() compara os de antes cos novos.
+  //   { ...obxecto }  → obxecto novo cos mesmos campos
+  //   novos[axuste]   → o campo que di a variable: se axuste é 'hagezi',
+  //                     é novos.hagezi
   const novos: Axustes = { ...datos.axustes };
   novos[axuste] = activado;
 
