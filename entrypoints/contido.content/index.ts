@@ -753,6 +753,17 @@ export default defineContentScript(
 
     contexto = ctx;
 
+    // Se xa se decidiu bloquear a páxina, a web non pode preguntar
+    // «Queres saír?»: se a persoa cancelase, a web seguiría á vista.
+    // Rexístrase ao empezar a cargar, para executarse antes ca os da web.
+    window.addEventListener('beforeunload', (evento) =>
+    {
+      if (bloqueada)
+      {
+        evento.stopImmediatePropagation();
+      }
+    }, true);
+
     // Mostrar o overlay xa, antes de que se pinte nada. O tempo máximo
     // conta desde que empezou a cargar: se xa pasou (un servidor moi
     // lento), non se mostra.
