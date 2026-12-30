@@ -1,7 +1,7 @@
 # ForaDeXogo
 
-[![Release](https://img.shields.io/github/v/release/adrianEitor/tfg-foradexogo)](https://github.com/adrianEitor/tfg-foradexogo/releases)
-[![Code license: GPL-3.0](https://img.shields.io/badge/code%20license-GPL--3.0-blue)](LICENSE)
+[<img src="https://img.shields.io/github/v/release/adrianEitor/tfg-foradexogo" height="24" alt="Release">](https://github.com/adrianEitor/tfg-foradexogo/releases)
+[<img src="https://img.shields.io/badge/code%20license-GPL--3.0-blue" height="24" alt="Code license: GPL-3.0">](LICENSE)
 
 Browser extension (Manifest V3) that detects and blocks online gambling websites through domain filtering and local content analysis.
 
