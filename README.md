@@ -1,5 +1,8 @@
 # ForaDeXogo
 
+[![Release](https://img.shields.io/github/v/release/adrianEitor/tfg-foradexogo)](https://github.com/adrianEitor/tfg-foradexogo/releases)
+[![Code license: GPL-3.0](https://img.shields.io/badge/code%20license-GPL--3.0-blue)](LICENSE)
+
 Browser extension (Manifest V3) that detects and blocks online gambling websites through domain filtering and local content analysis.
 
 Bachelor's Thesis (TFG) in Computer Engineering, University of Santiago de Compostela (USC).
@@ -64,7 +67,7 @@ Changes that reduce the protection can only be made during a pause.
 
 ### Privacy
 
-Everything runs in the browser: no data is sent and no browsing history is stored. Only the settings and the access control data are saved, in the extension's local storage. Access to all sites (needed to redirect and to read pages) makes Chrome warn that the extension can read and change your data. Websites can detect that the extension is installed through its block page.
+Everything runs in the browser: no data is sent and no browsing history is stored. Only the settings, the access control data and two totals (blocked pages and requested pauses) with their start date are saved, in the extension's local storage. Access to all sites (needed to redirect and to read pages) makes Chrome warn that the extension can read and change your data. Websites can detect that the extension is installed through its block page.
 
 ## Install
 
@@ -102,7 +105,7 @@ Then rebuild with `npm run build`.
 
 ```
 analise/                      content analysis: normalisation, search, odds, news, URL signals and scoring (with tests)
-control_acceso/               access control and block settings (with tests)
+control_acceso/               access control, block settings and activity totals (with tests)
 entrypoints/background.ts     service worker: updates the active rules and reloads tabs
 entrypoints/contido.content/  content script: page reading, observer and overlay
 entrypoints/bloqueo/          block page
