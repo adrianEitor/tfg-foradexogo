@@ -5,6 +5,9 @@
 // Os dous parámetros son opcionais: sen eles, a páxina mostra só o
 // texto xeral.
 
+import { sumarBloqueo } from '@/control_acceso/rexistro';  // contar as páxinas bloqueadas
+
+
 // Texto de cada fonte. Un Map, e non un obxecto, para que un valor
 // como ?fonte=toString non devolva nada herdado de Object.
 // Map non busca propiedades herdadas, só as que se engadiron explícitamente. Por exemplo,
@@ -17,6 +20,9 @@ const TEXTOS_FONTE = new Map<string, string>(
     ['contido', 'Esta páxina foi detectada como unha web de xogo polo seu contido.'],
   ],
 );
+
+// Marca que se garda na entrada do historial cando o bloqueo xa se contou
+const XA_CONTADO = 'xaContado';
 
 
 /**
@@ -132,6 +138,44 @@ async function abrirPestanaNova(): Promise<void>
   }
 }
 
+
+/**
+ * Suma este bloqueo ao rexistro, unha soa vez.
+ *
+ * Recargar esta páxina ou volver a ela co botón de atrás non é un bloqueo
+ * novo. Para sabelo, déixase unha marca en history.state: o navegador
+ * consérvaa mentres exista esa entrada do historial, e un bloqueo novo crea
+ * unha entrada sen ela.
+ */
+async function contarBloqueo(): Promise<void>
+{
+  // Dentro dun iframe non se conta: calquera web podería cargar esta
+  // páxina así para inflar o total
+  if (window.top !== window)
+  {
+    return;
+  }
+
+  // Sen unha fonte coñecida non se bloqueou ningunha web: abriuse esta
+  // páxina directamente
+  const fonte = new URLSearchParams(location.search).get('fonte');
+
+  if (fonte === null || !TEXTOS_FONTE.has(fonte))
+  {
+    return;
+  }
+
+  if (history.state === XA_CONTADO)
+  {
+    return;
+  }
+
+  history.replaceState(XA_CONTADO, '');
+  await sumarBloqueo();
+}
+
+
 // Arranque da páxina de bloqueo.
 mostrarDetalles();
 elemento('pestana-nova').addEventListener('click', abrirPestanaNova);
+contarBloqueo();

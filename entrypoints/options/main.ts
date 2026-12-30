@@ -27,13 +27,15 @@ import
   opcionsDeEspera,
 } from '@/control_acceso/datos';                     // datos gardados e opcións
 import type { Opcion } from '@/control_acceso/datos';
-import { textoHora } from '@/control_acceso/horas';  // horas escritas para a persona
+import { textoHora, textoData } from '@/control_acceso/horas';  // horas e datas escritas para a persona
+import { lerRexistro, sumarPausa } from '@/control_acceso/rexistro';  // totais de bloqueos e pausas
 import
 {
   elemento,
   mostrar,
   radios,
   escollido,
+  unhaCadaVez,
 } from './elementos';                                // buscar e cambiar elementos da páxina
 import { pintarPersoa, prepararPersoa } from './persoa';  // sección da persoa de apoio
 import { pintarProteccion, prepararProteccion } from './proteccion';  // axustes do bloqueo
@@ -166,8 +168,8 @@ function pintarDuracion(activa: boolean, podeEscoller: boolean, gardada: number 
 
 /**
  * Le os datos e pinta a páxina enteira: a tarxeta do estado, a pausa, a
- * espera, a persoa de apoio e os axustes do bloqueo. Programa tamén o
- * repintado para cando o estado cambie só.
+ * espera, a persoa de apoio, os axustes do bloqueo e o rexistro. Programa
+ * tamén o repintado para cando o estado cambie só.
  */
 async function pintar(): Promise<void>
 {
@@ -177,6 +179,7 @@ async function pintar(): Promise<void>
 
   const datos = await lerDatos();
   const persoa = await lerPersoa();
+  const rexistro = await lerRexistro();
 
   // Se mentres tanto empezou outro pintado, ese xa pinta datos máis novos
   if (este !== ultimoPintado)
@@ -241,7 +244,12 @@ async function pintar(): Promise<void>
   // 5. Axustes do bloqueo
   pintarProteccion(datos.axustes, estado);
 
-  // 6. Repintar cando o estado cambie só (empeza ou acaba a pausa).
+  // 6. Rexistro
+  elemento('total-bloqueos').textContent = String(rexistro.bloqueos);
+  elemento('total-pausas').textContent = String(rexistro.pausas);
+  elemento('rexistro-desde').textContent = textoData(rexistro.desde);
+
+  // 7. Repintar cando o estado cambie só (empeza ou acaba a pausa).
   //    O inicio da pausa non escribe nada no almacenamento, así que
   //    ningún aviso de cambio o anunciaría.
   if (temporizador !== null)
@@ -294,6 +302,7 @@ async function pedirPausa(): Promise<void>
 
   const pausa = calcularPausa(datos.espera, duracion, false, agora);
   await gardarPausa(pausa);
+  await sumarPausa();
 }
 
 
@@ -378,7 +387,10 @@ function arrancar(): void
   prepararProteccion(pintar);
 
   // Botóns e controis
-  elemento('pedir-pausa').addEventListener('click', pedirPausa);
+  elemento('pedir-pausa').addEventListener('click', () =>
+  {
+    unhaCadaVez(pedirPausa);
+  });
   elemento('cancelar-pausa').addEventListener('click', cancelarPausa);
   elemento('reactivar').addEventListener('click', reactivar);
   elemento('duracions').addEventListener('change', pintarPrevision);

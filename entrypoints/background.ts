@@ -1,14 +1,15 @@
 // Service worker da extensión: o único que cambia as regras de bloqueo,
 // segundo o estado do control de acceso e os axustes do bloqueo.
 //
-// Non garda nada propio: cada vez que algo pode cambiar, le os datos,
-// calcula o estado coa hora actual e aplícao. Faino:
+// Non garda o estado: cada vez que algo pode cambiar, le os datos, calcula
+// o estado coa hora actual e aplícao. Faino:
 //   - cada vez que arranca o service worker
 //   - ao instalar ou actualizar a extensión (en cada actualización,
 //     Chrome volve activar as regras como di o manifesto)
 //   - ao abrir o navegador (as alarmas poden perderse ao pechalo)
 //   - cando salta a alarma do próximo cambio (empeza ou acaba a pausa)
-//   - cando a páxina de opcións garda algo
+//   - cando a páxina de opcións garda algo (os totais do rexistro non
+//     contan: non cambian o que se bloquea)
 //
 // Se a protección aumenta, recarga as pestanas abertas, para que o bloqueo
 // chegue tamén ao que xa estaba aberto. Pasa en dous casos:
@@ -29,6 +30,7 @@ import
 import { decidirGrupos, regrasDinamicas } from '@/control_acceso/regras';  // que regras debe haber
 import { comprobarAxustes } from '@/control_acceso/axustes';                // comprobar os axustes dun cambio
 import type { Axustes } from '@/control_acceso/axustes';
+import { iniciarRexistro } from '@/control_acceso/rexistro';               // empezar a contar bloqueos e pausas
 
 
 // Nome da única alarma: a do próximo cambio de estado
@@ -282,6 +284,9 @@ export default defineBackground(() =>
   {
     aplicarEnOrde('instalación ou actualización', false);
 
+    // Empezar a contar. Se xa había un rexistro, queda igual.
+    iniciarRexistro();
+
     // Só na primeira instalación: abrir as opcións, para que a persona
     // vexa que a protección xa está activa e como funciona
     if (detalles.reason === 'install')
@@ -308,6 +313,12 @@ export default defineBackground(() =>
   // Cando se garda algo en storage.local
   browser.storage.onChanged.addListener((cambios, zona) =>
   {
+    // O rexistro gárdase sempre só e non cambia o que se bloquea
+    if (cambios.rexistro !== undefined)
+    {
+      return;
+    }
+
     if (zona === 'local')
     {
       const recargarPolosAxustes = haiQueRecargarPolosAxustes(cambios.axustes);

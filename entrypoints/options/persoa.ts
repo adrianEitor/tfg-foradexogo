@@ -31,6 +31,7 @@ import
 } from '@/control_acceso/datos';                          // datos gardados
 import type { Persoa } from '@/control_acceso/datos';
 import { textoHora } from '@/control_acceso/horas';       // horas escritas para a persona
+import { sumarPausa } from '@/control_acceso/rexistro';   // contar as pausas pedidas
 import
 {
   elemento,
@@ -445,6 +446,7 @@ async function pausarConCodigo(): Promise<void>
   // A pausa, o código usado e os fallos a 0, nunha soa escritura
   const pausa = calcularPausa(datos.espera, duracion, true, Date.now());
   await gardarPausaConCodigo(pausa, paso);
+  await sumarPausa();
 }
 
 

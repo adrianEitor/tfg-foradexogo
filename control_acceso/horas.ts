@@ -1,5 +1,6 @@
-// Horas escritas para a persona, como as mostran a páxina de opcións e o
-// popup: «ás 23:50», «mañá ás 00:05» ou «pasado mañá ás 00:05».
+// Horas e datas escritas para a persona, como as mostran a páxina de opcións
+// e o popup: «ás 23:50», «mañá ás 00:05», «pasado mañá ás 00:05» ou
+// «30/12/2026».
 //
 // Usan a zona horaria do navegador, porque a persona le a hora do seu
 // reloxo.
@@ -45,4 +46,22 @@ export function textoHora(hora: number, agora: number): string
   // Coas opcións actuais (24 horas de espera e 1 hora de pausa como
   // moito) non se pasa de aquí
   return 'pasado mañá ás ' + reloxo;
+}
+
+
+/**
+ * Escribe a data dunha hora: «30/12/2026».
+ *
+ * @param hora - a hora da que se quere escribir a data
+ */
+export function textoData(hora: number): string
+{
+  const data = new Date(hora);
+
+  // Os meses contan desde 0
+  const dia = data.getDate();
+  const mes = data.getMonth() + 1;
+  const ano = data.getFullYear();
+
+  return dia + '/' + mes + '/' + ano;
 }

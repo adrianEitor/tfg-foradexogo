@@ -1,7 +1,7 @@
 // Probas das horas escritas para a persona. Execútanse con: npm test
 
 import { describe, expect, it } from 'vitest';       // funcións para escribir probas
-import { textoHora } from '@/control_acceso/horas';  // función que se proba
+import { textoHora, textoData } from '@/control_acceso/horas';  // funcións que se proban
 
 
 // Hora fixa para as probas: venres 11 de decembro de 2026, ás 18:00.
@@ -51,4 +51,18 @@ describe('textoHora', () =>
       expect(textoHora(caso.hora, AGORA)).toBe(caso.esperado);
     });
   }
+});
+
+
+describe('textoData', () =>
+{
+  it('escribe o día, o mes e o ano', () =>
+  {
+    expect(textoData(new Date(2026, 11, 30, 18, 0).getTime())).toBe('30/12/2026');
+  });
+
+  it('xaneiro é o mes 1', () =>
+  {
+    expect(textoData(new Date(2027, 0, 5, 0, 0).getTime())).toBe('5/1/2027');
+  });
 });
