@@ -1,8 +1,8 @@
 # Dominios de operadores de xogo con licencia en España
 # Fonte: https://www.ordenacionjuego.es/operadores-juego/operadores-licencia/operadores
-# Data: 2026-11-21
+# Data: 2026-12-31
 # Operadores: 78
-# Dominios: 131
+# Dominios: 133
 1xbet.es
 44-aces.es
 777.es
@@ -70,6 +70,7 @@ jokerbet.es
 juegging.es
 leovegas.es
 lordping.es
+loteriasyapuestas.es
 lowen-play.es
 luckia.es
 luckycasino.es
@@ -114,6 +115,7 @@ slingocasino.es
 slots.bet365.es
 slotsmagic.es
 slotstars.es
+sol.es
 solcasino.es
 speedybet.es
 spingenie.es

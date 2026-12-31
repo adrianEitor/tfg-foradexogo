@@ -17,3 +17,5 @@ farmaciacasinos.es    # farmacia da vila de Casinos, Valencia (comprobado o luns
 mundodeportivo.com    # xornal deportivo (comprobado o mércores 11 de novembro de 2026)
 resultados-futbol.com # resultados de fútbol, redirixe a besoccer.com (comprobado o mércores 11 de novembro de 2026)
 365scores.com         # resultados deportivos en directo (comprobado o mércores 11 de novembro de 2026)
+lavadocochesplazaeliptica.es # lavado de coches en Vigo (comprobado o xoves 31 de decembro de 2026)
+slamclub.es           # guía de pádel (comprobado o xoves 31 de decembro de 2026)
