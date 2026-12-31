@@ -2,6 +2,7 @@
 Descarga a lista de dominios de xogo de Hagezi (variante medium).
 
 Fonte: https://github.com/hagezi/dns-blocklists (licencia GPL-3.0)
+Espello oficial: https://gitlab.com/hagezi/mirror
 Resultado: data/sources/hagezi_medium.txt, cun dominio por liña.
 
 Uso: python scripts/fetch_hagezi.py
@@ -51,11 +52,17 @@ if VARIANTE == "completa":
 else:
     NOME_HAGEZI = f"gambling.{VARIANTE}"
 
-# URL do ficheiro en bruto (raw) no repositorio de Hagezi
-URL_LISTA = (
-    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/"
-    f"wildcard/{NOME_HAGEZI}-onlydomains.txt"
-)
+# Enderezos dos que se pode descargar a lista. Próbanse por orde ata que
+# un responda: o repositorio orixinal ás veces está caído (por exemplo, o
+# 31 de decembro de 2026) e entón úsase o espello oficial.
+# Para cambiar de fonte abonda con engadir, quitar ou reordenar liñas.
+ENDEREZOS = [
+    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/",  # orixinal (GitHub)
+    "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/",    # espello (GitLab)
+]
+
+# Ruta da lista, igual en todos os enderezos
+RUTA_LISTA = f"wildcard/{NOME_HAGEZI}-onlydomains.txt"
 
 # Ficheiro de saída, relativo á raíz do repositorio
 FICHEIRO_SAIDA = Path(__file__).parent.parent / "data" / "sources" / f"hagezi_{VARIANTE}.txt"
@@ -64,16 +71,36 @@ FICHEIRO_SAIDA = Path(__file__).parent.parent / "data" / "sources" / f"hagezi_{V
 CABECEIRAS = {"User-Agent": "Scraping para un Trabajo de Fin de Grado en Ingenieria Informatica"}
 
 
+def descargar_texto():
+    """Proba os enderezos por orde e devolve o texto da lista e a súa URL."""
+
+    for enderezo in ENDEREZOS:
+        url = enderezo + RUTA_LISTA
+
+        try:
+            # Petición HTTP. A lista ocupa uns megas, así que se espera
+            # ata 60 segundos antes de dar o servidor por caído.
+            resposta = requests.get(url, headers=CABECEIRAS, timeout=60)
+
+            # Se o servidor devolve un erro (404, 500...), lanzar unha
+            # excepción en vez de seguir con datos incorrectos
+            resposta.raise_for_status()
+
+            return resposta.text, url
+
+        # RequestException abrangue todos os erros de requests: sen
+        # conexión, tempo esgotado ou resposta de erro do servidor
+        except requests.RequestException as erro:
+            print(f"AVISO: non se puido descargar de {url}: {erro}")
+
+    # Ningún enderezo respondeu: parar sen tocar a lista gardada
+    raise SystemExit("ERRO: ningún enderezo de Hagezi responde.")
+
+
 def descargar_lista():
     """Descarga a lista e sepáraa en cabeceira (comentarios) e dominios."""
 
-    # Petición HTTP. A lista ocupa uns megas, así que se espera
-    # ata 60 segundos antes de dar o servidor por caído.
-    resposta = requests.get(URL_LISTA, headers=CABECEIRAS, timeout=60)
-
-    # Se o servidor devolve un erro (404, 500...), parar en vez de seguir
-    # con datos incorrectos
-    resposta.raise_for_status()
+    texto, url = descargar_texto()
 
     # Liñas de comentario da cabeceira e dominios, por separado
     cabeceira = []
@@ -82,7 +109,7 @@ def descargar_lista():
     # Percorrer o texto liña a liña, quitando os espazos dos extremos.
     # As que comezan por # son a cabeceira; o resto, dominios.
     # As liñas baleiras ignóranse.
-    for linea in resposta.text.splitlines():
+    for linea in texto.splitlines():
         linea = linea.strip()
 
         if linea.startswith("#"):
@@ -90,7 +117,7 @@ def descargar_lista():
         elif linea != "":
             dominios.append(linea)
 
-    return cabeceira, dominios
+    return cabeceira, dominios, url
 
 
 def entradas_declaradas(cabeceira):
@@ -107,13 +134,13 @@ def entradas_declaradas(cabeceira):
     return None
 
 
-def gardar(cabeceira, dominios):
+def gardar(cabeceira, dominios, url):
     """Garda os dominios ordenados, coa cabeceira orixinal de Hagezi."""
 
     # Engadir dúas liñas propias: de onde e cando se descargou.
     # A cabeceira de Hagezi consérvase porque leva a versión e a licencia.
     cabeceira = [
-        f"# Descargado de: {URL_LISTA}",
+        f"# Descargado de: {url}",
         f"# Data de descarga: {date.today().isoformat()}",
         "#",
     ] + cabeceira
@@ -131,8 +158,8 @@ def gardar(cabeceira, dominios):
 def main():
 
     # 1. Descargar a lista
-    cabeceira, dominios = descargar_lista()
-    print(f"Dominios descargados: {len(dominios)}")
+    cabeceira, dominios, url = descargar_lista()
+    print(f"Dominios descargados: {len(dominios)} (de {url})")
 
     # 2. Comprobacións de seguridade.
     #    Unha lista baleira desbloquearía todo sen que ninguén se decatase.
@@ -147,7 +174,7 @@ def main():
         raise SystemExit(f"ERRO: Hagezi declara {declaradas} dominios, pero descargáronse {len(dominios)}.")
 
     # 3. Gardar o resultado
-    gardar(cabeceira, dominios)
+    gardar(cabeceira, dominios, url)
     print(f"Gardados {len(dominios)} dominios en {FICHEIRO_SAIDA}")
 
 

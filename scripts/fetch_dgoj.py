@@ -46,8 +46,8 @@ A información está repartida en dous niveis de páxinas:
            </div>
        </div>
 
-   Algúns operadores non teñen este bloque (por exemplo, Loterías y Apuestas
-   del Estado); neses casos o script non obtén ningún dominio deles.
+   Algúns operadores non teñen este bloque; neses casos o script non
+   obtén ningún dominio deles.
 
 Se a DGOJ cambia o deseño da web, hai que revisar os selectores CSS das
 funcións obter_fichas_operadores() e obter_dominios().

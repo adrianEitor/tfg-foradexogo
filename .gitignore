@@ -28,3 +28,6 @@ web-ext.config.ts
 # Contorno virtual de Python dos scripts
 .venv
 __pycache__
+
+# Lista completa de Hagezi: só se usa nas probas
+data/sources/hagezi_completa.txt
